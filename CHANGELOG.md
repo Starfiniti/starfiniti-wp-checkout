@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.2
+
+Found on the first real store, a Breakdance store with FunnelKit Checkout switched on.
+
+- Beside FunnelKit Checkout: on the requests this plugin serves, FunnelKit is told through its own filter to leave the checkout page. A store can preview this checkout next to FunnelKit and switch over without switching FunnelKit off first.
+- Beside Breakdance: the page is drawn once and carries its stylesheets. Breakdance draws every page ahead of time, and the page of this plugin was drawn after that, without styles.
+- On the page of this plugin WooCommerce draws the checkout from its own templates, also where a theme or a page builder replaced them.
+- The WooCommerce stylesheet of Breakdance stays off the page.
+- Two columns also where a theme or a page builder puts a box of its own around the order, and where plugins print into the order box.
+- The first request of a preview already shows the page of this plugin.
+
 ## 0.1.1
 
 - `wp sfco test` asks once more when the connection to the store drops, before it calls the checkout unfit.

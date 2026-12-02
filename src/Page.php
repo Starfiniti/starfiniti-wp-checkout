@@ -18,18 +18,29 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class Page {
 
+	/**
+	 * After themes and checkout plugins chose their template, and just before a page builder that draws the
+	 * page ahead of time (Breakdance, at one million) looks at the choice.
+	 */
+	private const PRIORITY = 999999;
+
 	public function register(): void {
-		// After the theme and the page builder chose their template.
-		add_filter( 'template_include', array( $this, 'template' ), PHP_INT_MAX );
+		add_filter( 'template_include', array( $this, 'template' ), self::PRIORITY );
+		add_filter( 'wc_get_template', array( $this, 'own_template_of_woocommerce' ), PHP_INT_MAX, 2 );
 		add_action( 'wp_enqueue_scripts', array( $this, 'assets' ), 20 );
 		add_filter( 'body_class', array( $this, 'body_class' ) );
 	}
 
 	/**
-	 * True on the checkout page, the "order received" page and the "pay for order" page while this checkout is in use.
+	 * True on the checkout page, the "order received" page and the "pay for order" page while this checkout is in
+	 * use, and on the requests the checkout form sends while it is filled in.
 	 */
 	public static function applies(): bool {
-		return Mode::active() && function_exists( 'is_checkout' ) && is_checkout();
+		return Mode::active() && function_exists( 'is_checkout' ) && is_checkout() && ! FunnelKit::owns_request();
+	}
+
+	public static function file(): string {
+		return SFCO_PLUGIN_DIR . 'templates/checkout.php';
 	}
 
 	/**
@@ -50,9 +61,39 @@ final class Page {
 	public function template( $template ) {
 		return Guard::call(
 			static function () use ( $template ) {
-				$ours = SFCO_PLUGIN_DIR . 'templates/checkout.php';
+				if ( ! self::applies() || ! is_readable( self::file() ) ) {
+					return $template;
+				}
 
-				return self::applies() && is_readable( $ours ) ? $ours : $template;
+				/**
+				 * Fires once the page of this plugin was chosen for the request, before anything is drawn.
+				 */
+				do_action( 'sfco_before_page' );
+
+				return self::file();
+			},
+			$template
+		);
+	}
+
+	/**
+	 * On the page of this plugin WooCommerce draws the checkout from its own templates, also where a theme or a
+	 * page builder replaced them. The stylesheet of the plugin is written for the markup of WooCommerce.
+	 *
+	 * @param mixed $template Template file chosen so far.
+	 * @param mixed $name     Template asked for, such as "checkout/form-checkout.php".
+	 * @return mixed
+	 */
+	public function own_template_of_woocommerce( $template, $name = '' ) {
+		return Guard::call(
+			static function () use ( $template, $name ) {
+				if ( ! is_string( $name ) || ! ( str_starts_with( $name, 'checkout/' ) || 'global/form-login.php' === $name ) || str_contains( $name, '..' ) || ! self::applies() ) {
+					return $template;
+				}
+
+				$own = WC()->plugin_path() . '/templates/' . $name;
+
+				return is_readable( $own ) ? $own : $template;
 			},
 			$template
 		);

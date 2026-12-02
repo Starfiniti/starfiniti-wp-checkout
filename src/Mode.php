@@ -18,8 +18,9 @@ final class Mode {
 	public const PARAM = 'sfco_preview';
 
 	public function register(): void {
-		// Before WooCommerce sends a visitor with an empty cart away from the checkout.
-		add_action( 'template_redirect', array( $this, 'preview_switch' ), 1 );
+		// At once, while the plugins load: a checkout plugin or a page builder that is still switched on decides
+		// early who draws the page, and the first request of a preview has to count as one already.
+		Guard::call( array( $this, 'preview_switch' ) );
 	}
 
 	/**

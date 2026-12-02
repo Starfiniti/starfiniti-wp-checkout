@@ -152,6 +152,23 @@ $sfco_check( 'page: outside the checkout the template of the theme stays', '/the
 $sfco_check( 'page: the foot links to the terms and to the privacy policy of the store', 2 === count( Page::links() ), Page::links() );
 $sfco_check( 'page: without a logo the header shows the name of the store', str_contains( Page::logo(), esc_html( get_bloginfo( 'name' ) ) ) );
 
+$sfco_check( 'page: outside the checkout a WooCommerce template a theme replaced stays replaced', '/theme/woocommerce/checkout/form-checkout.php' === $sfco_page->own_template_of_woocommerce( '/theme/woocommerce/checkout/form-checkout.php', 'checkout/form-checkout.php' ) );
+
+// Beside a checkout plugin and a page builder that are still switched on.
+$sfco_check( 'funnelkit: on the requests this plugin serves FunnelKit is told to leave the checkout page', true === apply_filters( 'wfacp_skip_checkout_page_detection', false ) );
+$_REQUEST['_wfacp_post_id'] = '12';
+$sfco_check( 'funnelkit: a form FunnelKit drew stays with FunnelKit', false === apply_filters( 'wfacp_skip_checkout_page_detection', false ) && ! Company::enabled() );
+unset( $_REQUEST['_wfacp_post_id'] );
+$_POST['post_data'] = 'billing_city=Celje&_wfacp_post_id=12';
+$sfco_check( 'funnelkit: so does the refresh of such a form', false === apply_filters( 'wfacp_skip_checkout_page_detection', false ) );
+unset( $_POST['post_data'] );
+Settings::save( array( 'mode' => 'off' ) );
+$sfco_check( 'funnelkit: with the plugin off FunnelKit is told nothing', false === apply_filters( 'wfacp_skip_checkout_page_detection', false ) );
+Settings::save( array( 'mode' => 'on' ) );
+
+$sfco_check( 'breakdance: the page builder is told to keep the page of this plugin', false === apply_filters( 'breakdance_should_override_template', true, Page::file() ) && false === apply_filters( 'oxygen_should_override_template', true, Page::file() ) );
+$sfco_check( 'breakdance: every other page stays its business', true === apply_filters( 'breakdance_should_override_template', true, '/theme/page.php' ) );
+
 // Nothing of WooCommerce is copied or replaced.
 $sfco_files = array();
 foreach ( new RecursiveIteratorIterator( new RecursiveDirectoryIterator( SFCO_PLUGIN_DIR . 'src', FilesystemIterator::SKIP_DOTS ) ) as $sfco_file ) {
@@ -161,7 +178,8 @@ $sfco_files[] = SFCO_PLUGIN_DIR . 'templates/checkout.php';
 $sfco_source  = implode( "\n", array_map( 'file_get_contents', $sfco_files ) );
 
 $sfco_check( 'rules: the plugin ships one template, its own page', array( 'checkout.php' ) === array_values( array_diff( (array) scandir( SFCO_PLUGIN_DIR . 'templates' ), array( '.', '..' ) ) ) );
-$sfco_check( 'rules: no WooCommerce template is replaced and the checkout block is not touched', ! preg_match( '/woocommerce_locate_template|wc_get_template\b|wc_get_template_part|woocommerce_template_path|registerCheckoutFilters|wc-blocks|woocommerce_blocks_|render_block/', $sfco_source ) );
+$sfco_check( 'rules: no WooCommerce template is replaced and the checkout block is not touched', ! preg_match( '/woocommerce_locate_template|wc_get_template_part|woocommerce_template_path|registerCheckoutFilters|wc-blocks|woocommerce_blocks_|render_block/', $sfco_source ) );
+$sfco_check( 'rules: the only WooCommerce template the plugin ever points to is the one WooCommerce ships', 1 === substr_count( $sfco_source, "'wc_get_template'" ) && 1 === substr_count( $sfco_source, "WC()->plugin_path() . '/templates/'" ) );
 $sfco_check( 'rules: the form is the classic checkout of WooCommerce', 1 === substr_count( $sfco_source, "do_shortcode( '[woocommerce_checkout]' )" ) );
 $sfco_check( 'rules: every hook of the plugin runs through the guard', substr_count( $sfco_source, 'Guard::call(' ) >= 8 );
 

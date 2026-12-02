@@ -30,7 +30,7 @@ final class Company {
 	}
 
 	public static function enabled(): bool {
-		return Mode::active() && Settings::get()['company'];
+		return Mode::active() && Settings::get()['company'] && ! FunnelKit::owns_request();
 	}
 
 	/**

@@ -17,6 +17,7 @@ The form, its fields, the order summary and the payment methods are drawn by Woo
 - The checkout page, the "order received" page and the "pay for order" page with the logo of the store, a link back to the cart and links to the terms and the privacy policy.
 - "Invoice to a company": a checkbox that opens the company name and the VAT number. Both are required only when it is ticked.
 - Three modes: off, preview for one browser, on for everyone.
+- Works beside FunnelKit Checkout and on Breakdance stores: a store previews this checkout while its old one keeps serving everybody else.
 - `wp sfco test`: opens the checkout as a visitor and reads it, without making an order.
 - Slovenian, Croatian and German for what a buyer reads.
 

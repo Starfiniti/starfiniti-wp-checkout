@@ -11,7 +11,7 @@ A small WooCommerce plugin that gives a store a one-step checkout page. It repla
 Two things broke checkouts on our stores before, and this plugin exists because of them. A custom checkout that reached into the WooCommerce checkout block with JavaScript stopped taking orders after a WooCommerce update. A third-party checkout plugin stopped working when its license check and its own update failed. So:
 
 1. The form is the classic WooCommerce checkout, printed by `[woocommerce_checkout]`. WooCommerce draws the fields, the order summary and the payment methods from its own templates and refreshes them with its own script.
-2. No WooCommerce template is copied or replaced. No WooCommerce markup is rewritten. The checkout block is never touched. Layout is CSS, fields are added through `woocommerce_checkout_fields`.
+2. No WooCommerce template is copied or replaced. No WooCommerce markup is rewritten. The checkout block is never touched. Layout is CSS, fields are added through `woocommerce_checkout_fields`. On the page of this plugin WooCommerce draws the checkout from the templates it ships, also where a theme or a page builder replaced them (`Page::own_template_of_woocommerce`): the stylesheet is written for that markup and for no other.
 3. The checkout works without the JavaScript of this plugin. The script only opens and closes the company fields. It sets the class that lets the stylesheet hide them as its last statement.
 4. Switched off, the store sells through its own checkout page. The same when the plugin is deactivated, when `SFCO_DISABLE` is set, and after three caught errors within an hour (`Guard`).
 5. Every hook callback runs through `Guard::call()`. An error is caught, written down, and the hook answers as if the plugin were not installed.
@@ -34,12 +34,24 @@ A change that cannot keep these rules does not go in.
 4. `Company` adds "Invoice to a company": a checkbox, the company name and the VAT number. The server asks for the two fields only when the checkbox is ticked. A store keeps the name its VAT field had before, so invoices and e-mails find the number in the order.
 5. `Health` buys as a visitor up to the last step: product into the cart, checkout page opened and read, form never sent. `wp sfco test` runs it.
 
+## Beside what a store already has
+
+Found on the first real store, not guessed. Each of these has a stand-in in `tests/helper.php` and checks named "beside".
+
+- **FunnelKit Checkout** takes the checkout page of the store over. `FunnelKit` answers its filter `wfacp_skip_checkout_page_detection` on the requests this plugin serves. A form FunnelKit drew, and a checkout page of FunnelKit with an address of its own, stay with FunnelKit (`FunnelKit::owns_request()`).
+- **Breakdance** (and Oxygen 6) draws every page ahead of time inside its `template_include` at priority one million and hands WordPress a template that prints the result. So `Page` chooses its template at 999999, and `Breakdance` answers `breakdance_should_override_template` so the builder keeps it. Chosen later, the page was drawn a second time and came out without stylesheets.
+- Breakdance replaces six checkout templates of WooCommerce through `wc_get_template` and loads a WooCommerce stylesheet written for them. On the page of this plugin WooCommerce uses its own templates, and `Breakdance` takes that stylesheet off the list for the request.
+- A theme or a builder may put a box around the heading and the order box, and plugins print into the order box (order bumps). The stylesheet dissolves the box with `:has()` and keeps everything before the payment on the order side.
+- The preview is switched on while the plugins load (`Mode::register()`), so its very first request already counts.
+- LiteSpeed Cache combines stylesheets. `LiteSpeed` keeps the stylesheet and the script of this plugin out of it.
+
 ## Where things are
 
 - `starfiniti-checkout.php` loads the classes and starts `Plugin` once WooCommerce is there.
 - `src/Settings.php` reads and writes the one option, `sfco_settings`. Every way of changing settings goes through `Settings::save()`: `src/Admin/SettingsPage.php` (WooCommerce > Starfiniti Checkout) and `src/Cli.php` (`wp sfco`).
 - `src/Mode.php`, `src/Page.php`, `src/Company.php`, `src/Guard.php`, `src/Health.php` as described above.
 - `src/LiteSpeed.php` keeps the stylesheet and the script out of the CSS and JS optimization of LiteSpeed Cache.
+- `src/FunnelKit.php` and `src/Breakdance.php` hold what the plugin tells those two, through their own filters. Neither is required.
 - `src/Updater.php` offers new GitHub releases to WordPress and checks each package against its published SHA-256 checksum before it is installed.
 - `templates/checkout.php` is the page. It is the only template.
 - `playground/setup.php` builds the demo store: two products, delivery for Slovenia, cash on delivery and bank transfer, and a classic checkout page of the store itself to fall back to.
@@ -64,8 +76,8 @@ A change that cannot keep these rules does not go in.
 ## Putting it on a store
 
 1. Run `wp sfco test` with the mode `off`. It tells whether the checkout page of the store itself sells. That page is what the store falls back to, so it has to work before this checkout goes on.
-2. `wp sfco mode preview`, open the preview link, place a test order with every payment method of the store.
-3. `wp sfco mode on`. The checkout plugin that was there before is only deactivated, never deleted.
+2. `wp sfco mode preview`, open the preview link, place a test order with every payment method of the store. The checkout plugin of the store keeps serving everybody else.
+3. `wp sfco mode on`. The checkout plugin that was there before may stay switched on for a while. When it goes, it is only deactivated, never deleted.
 4. `wp sfco test` again, and after every WooCommerce update.
 
 ## Git

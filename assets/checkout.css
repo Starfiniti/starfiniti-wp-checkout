@@ -138,23 +138,42 @@ body.sfco .sfco-main form.checkout {
 	padding: 0;
 }
 
-body.sfco .sfco-main form.checkout > #order_review {
+body.sfco .sfco-main form.checkout #order_review {
 	display: contents;
 }
 
+/* A theme or a page builder may put a box of its own around the heading and the order box. It is dissolved too. */
+body.sfco .sfco-main form.checkout > :has(> #order_review) {
+	display: contents;
+}
+
+/* What a plugin prints into the order box without filling it takes no room. */
+body.sfco .sfco-main form.checkout #order_review > div:not(#payment):not(:has(*)) {
+	display: none;
+}
+
 @media (min-width: 960px) {
-	body.sfco .sfco-main form.checkout > *,
-	body.sfco .sfco-main form.checkout > #order_review > * {
+	body.sfco .sfco-main form.checkout > * {
 		clear: left;
 		float: left;
 		width: calc(100% - 456px);
 	}
 
-	body.sfco .sfco-main form.checkout > #order_review_heading,
-	body.sfco .sfco-main form.checkout > #order_review > .woocommerce-checkout-review-order-table {
+	/* The order side: the heading, the summary and what plugins print around the summary. */
+	body.sfco .sfco-main form.checkout #order_review_heading,
+	body.sfco .sfco-main form.checkout > :has(> #order_review) > *,
+	body.sfco .sfco-main form.checkout #order_review > * {
 		clear: right;
 		float: right;
 		width: 400px;
+	}
+
+	/* The payment and what follows it go back under the details of the buyer. */
+	body.sfco .sfco-main form.checkout #order_review > #payment,
+	body.sfco .sfco-main form.checkout #order_review > #payment ~ * {
+		clear: left;
+		float: left;
+		width: calc(100% - 456px);
 	}
 
 	/* What WooCommerce or a plugin puts above the form parts, such as the list of errors. */

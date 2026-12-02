@@ -345,6 +345,34 @@ async function checkoutChecks( shop ) {
 
 	check( 'delivery: what the store offers for a cart shows in the summary', large.page.text.includes( 'free_shipping' ) && ! first.page.text.includes( 'free_shipping' ) );
 
+	// 6b. Beside a checkout plugin that takes the checkout page over and a page builder that replaces a
+	//     WooCommerce template and draws every page ahead of time. Both are stand-ins, see tests/helper.php.
+	await helper( 'fakes&on=1' );
+	const beside = await buy( shop, buyer() );
+	const drawn = beside.page.text;
+
+	check( 'beside: with a checkout plugin and a page builder switched on, the page is still the page of this plugin', ours( drawn ) && ! drawn.includes( 'data-fake-checkout-plugin' ), bodyClass( drawn ) );
+	check( 'beside: the page is drawn once', ( drawn.match( /<form[^>]*name="checkout"/g ) || [] ).length === 1 && ( drawn.match( /id="place_order"/g ) || [] ).length === 1 && ( drawn.match( /<body/g ) || [] ).length === 1 );
+	check( 'beside: the stylesheet of the plugin is on it, once', ( drawn.match( /starfiniti-checkout\/assets\/checkout\.css/g ) || [] ).length === 1 );
+	check( 'beside: WooCommerce draws the form from its own template, not from the one the builder put in its place', ! drawn.includes( 'data-fake-builder-form' ) && drawn.includes( 'id="customer_details"' ) );
+	check( 'beside: the order is accepted', beside.answer.result === 'success', beside.answer );
+
+	await helper( 'set&mode=preview' );
+	const early = visitor();
+
+	await early.get( `/?add-to-cart=${ shop.small }` );
+
+	const opened = await early.open( `${ shop.checkout }?sfco_preview=1` );
+
+	check( 'beside: the very first request of a preview already shows the page of this plugin', ours( opened.text ) && opened.text.includes( 'starfiniti-checkout/assets/checkout.css' ) && /<form[^>]*name="checkout"/.test( opened.text ) && ! opened.text.includes( 'data-fake-checkout-plugin' ), bodyClass( opened.text ) );
+
+	const others = await buy( shop, buyer() );
+
+	check( 'beside: everybody else stays with the checkout plugin of the store and the template of its builder', others.page.text.includes( 'data-fake-checkout-plugin' ) && others.page.text.includes( 'data-fake-builder-form' ) && ! ours( others.page.text ) );
+	check( 'beside: and buys there', others.answer.result === 'success', others.answer );
+	await helper( 'set&mode=on' );
+	await helper( 'fakes&on=0' );
+
 	// 7. Switched off: the store sells through its own page.
 	await helper( 'set&mode=off' );
 	const off = await buy( shop, buyer() );
@@ -376,12 +404,15 @@ async function checkoutChecks( shop ) {
 
 	check( 'guard: after repeated errors the checkout is the page of the store itself', ! ours( aside.page.text ) && aside.answer.result === 'success' );
 	await helper( 'reset' );
-	check( 'guard: switched back on, the page of the plugin returns', ours( ( await buy( shop, buyer() ) ).page.text ) );
+
+	const back = await buy( shop, buyer() );
+
+	check( 'guard: switched back on, the page of the plugin returns', ours( back.page.text ), `${ back.page.status } ${ bodyClass( back.page.text ) } ${ back.page.text.replace( /<[^>]*>/g, ' ' ).replace( /\s+/g, ' ' ).slice( 0, 500 ) }` );
 
 	// 10. An empty cart is sent to the cart, as WooCommerce does.
 	const empty = await visitor().get( shop.checkout );
 
-	check( 'empty: a visitor with an empty cart is sent away from the checkout by WooCommerce', [ 301, 302 ].includes( empty.status ) && empty.location.includes( shop.cart ), `${ empty.status } ${ empty.location }` );
+	check( 'empty: a visitor with an empty cart is sent away from the checkout by WooCommerce', [ 301, 302 ].includes( empty.status ) && empty.location.includes( shop.cart ), `${ empty.status } ${ empty.location } ${ empty.text.replace( /<[^>]*>/g, ' ' ).replace( /\s+/g, ' ' ).slice( 0, 500 ) }` );
 }
 
 // What the files themselves promise.
@@ -393,7 +424,9 @@ function fileChecks() {
 	check( 'script: the class that lets the stylesheet hide the company fields is set last, after everything else worked', statements.at( -2 ) === "document.documentElement.classList.add( 'sfco-js' );" && statements.at( -1 ) === '} )();', statements.slice( -2 ) );
 	check( 'script: it needs no library', ! /jQuery|\$\(|require\(|import /.test( script ) );
 	check( 'styles: the company fields are hidden only where the script has run', /html\.sfco-js body\.sfco \.sfco-company-field:not\(\.sfco-open\) \{\s*display: none;/.test( styles ) && ( styles.match( /sfco-company-field/g ) || [] ).length === 1 );
-	check( 'styles: the order box of WooCommerce is dissolved, so the summary and the payment take their sides', /form\.checkout > #order_review \{\s*display: contents;/.test( styles ) );
+	check( 'styles: the order box of WooCommerce is dissolved, so the summary and the payment take their sides', /form\.checkout #order_review \{\s*display: contents;/.test( styles ) );
+	check( 'styles: a box a theme or a page builder puts around the order is dissolved too', /form\.checkout > :has\(> #order_review\) \{\s*display: contents;/.test( styles ) );
+	check( 'styles: the payment goes back under the details of the buyer, whatever plugins print before it', /#order_review > #payment,\s*body\.sfco \.sfco-main form\.checkout #order_review > #payment ~ \* \{\s*clear: left;\s*float: left;/.test( styles ) );
 	check( 'styles: two columns only on a wide screen', /@media \(min-width: 960px\) \{\s*body\.sfco \.sfco-main form\.checkout > \*/.test( styles ) );
 	check( 'styles: every rule is for the page of the plugin only', styles.replace( /\/\*[\s\S]*?\*\//g, '' ).split( '}' ).map( ( rule ) => rule.split( '{' )[ 0 ].trim() ).filter( ( selector ) => selector && ! selector.startsWith( '@media' ) ).every( ( selector ) => selector.split( ',' ).every( ( part ) => /^\s*(:where\(body\.sfco\)|(html\.sfco-js )?body\.sfco\b)/.test( part ) ) ) );
 	check( 'styles: the store sets the colour of the button, then the page builder, then the theme', styles.includes( '--sfco-accent-color: var(--sfco-accent, var(--bde-brand-primary-color, var(--bricks-color-primary, var(--wp--preset--color--primary, #1a1a1a))));' ) );

@@ -43,6 +43,8 @@ final class Plugin {
 		( new Page() )->register();
 		( new Company() )->register();
 		( new LiteSpeed() )->register();
+		( new FunnelKit() )->register();
+		( new Breakdance() )->register();
 
 		if ( is_admin() ) {
 			( new Admin\SettingsPage() )->register();

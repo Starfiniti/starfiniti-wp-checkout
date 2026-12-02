@@ -13,6 +13,60 @@ if ( ! defined( 'ABSPATH' ) ) {
 // The test store sends no e-mail.
 add_filter( 'pre_wp_mail', '__return_false' );
 
+// Stand-ins for what a real store may have switched on beside this plugin. The visitor switches them on and off.
+if ( '1' === get_option( 'sfco_test_fakes' ) ) {
+	// A page builder that replaces a WooCommerce template and puts a box of its own around the order, as Breakdance does.
+	add_filter(
+		'wc_get_template',
+		static function ( $template, $name ) {
+			return 'checkout/form-checkout.php' === $name ? SFCO_PLUGIN_DIR . 'tests/fake-form-checkout.php' : $template;
+		},
+		10,
+		2
+	);
+	add_action(
+		'woocommerce_checkout_before_order_review_heading',
+		static function (): void {
+			echo '<div class="fake-builder-order-column">';
+		}
+	);
+	add_action(
+		'woocommerce_checkout_after_order_review',
+		static function (): void {
+			echo '</div>';
+		}
+	);
+
+	// The same page builder draws every page ahead of time and hands WordPress a template that prints the result.
+	// It replaces the template with one of its own unless it is told to keep it.
+	add_filter(
+		'template_include',
+		static function ( $file ) {
+			if ( apply_filters( 'breakdance_should_override_template', true, $file ) && str_contains( (string) $file, 'starfiniti-checkout/templates' ) ) {
+				$file = get_page_template();
+			}
+
+			ob_start();
+			include $file;
+			$GLOBALS['sfco_fake_page'] = (string) ob_get_clean();
+
+			return SFCO_PLUGIN_DIR . 'tests/fake-relay.php';
+		},
+		1000000
+	);
+
+	// A checkout plugin that takes the checkout page of the store over unless it is told to leave it, as FunnelKit does.
+	add_filter(
+		'template_include',
+		static function ( $file ) {
+			$takes = function_exists( 'is_checkout' ) && is_checkout() && ! is_order_received_page() && ! apply_filters( 'wfacp_skip_checkout_page_detection', false );
+
+			return $takes ? SFCO_PLUGIN_DIR . 'tests/fake-checkout-plugin.php' : $file;
+		},
+		99
+	);
+}
+
 add_action(
 	'wp_loaded',
 	static function (): void {
@@ -33,6 +87,11 @@ add_action(
 			}
 
 			wp_send_json( \Starfiniti\Checkout\Settings::save( $changes ) );
+		}
+
+		if ( 'fakes' === $action ) {
+			update_option( 'sfco_test_fakes', isset( $_GET['on'] ) && '1' === $_GET['on'] ? '1' : '0' );
+			wp_send_json( array( 'fakes' => get_option( 'sfco_test_fakes' ) ) );
 		}
 
 		if ( 'trip' === $action ) {
