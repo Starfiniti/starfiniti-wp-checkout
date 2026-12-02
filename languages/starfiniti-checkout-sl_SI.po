@@ -21,10 +21,6 @@ msgstr "Naziv podjetja"
 msgid "VAT number"
 msgstr "ID za DDV"
 
-#. translators: %s: name of a checkout field.
-msgid "%s is a required field."
-msgstr "Polje %s je obvezno."
-
 msgid "You are not allowed to change these settings."
 msgstr "Teh nastavitev ne smete spreminjati."
 

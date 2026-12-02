@@ -21,6 +21,3 @@ msgstr "Naziv tvrtke"
 msgid "VAT number"
 msgstr "OIB"
 
-#. translators: %s: name of a checkout field.
-msgid "%s is a required field."
-msgstr "Polje %s je obavezno."

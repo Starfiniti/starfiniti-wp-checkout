@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.5
+
+Found with the first order placed in a browser.
+
+- A missing company name or VAT number is reported in the sentence WooCommerce uses for its own fields, in every language.
+
 ## 0.1.4
 
 Found on the second store.

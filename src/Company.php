@@ -111,8 +111,11 @@ final class Company {
 
 				foreach ( $required as $key => $label ) {
 					if ( '' === trim( (string) ( $data[ $key ] ?? '' ) ) ) {
-						/* translators: %s: name of a checkout field. */
-						$errors->add( 'sfco_' . $key . '_required', sprintf( __( '%s is a required field.', 'starfiniti-checkout' ), '<strong>' . esc_html( $label ) . '</strong>' ), array( 'id' => $key ) );
+						// The sentence of WooCommerce itself, so it reads like the ones beside it in every language.
+						// phpcs:disable WordPress.WP.I18n.TextDomainMismatch, WordPress.WP.I18n.MissingTranslatorsComment
+						$label = sprintf( _x( 'Billing %s', 'checkout-validation', 'woocommerce' ), $label );
+						$errors->add( 'sfco_' . $key . '_required', sprintf( __( '%s is a required field.', 'woocommerce' ), '<strong>' . esc_html( $label ) . '</strong>' ), array( 'id' => $key ) );
+						// phpcs:enable
 					}
 				}
 			}
