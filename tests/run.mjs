@@ -12,6 +12,8 @@
 // catalog (playground/setup.php), tests/helper.php in mu-plugins and the report of tests/checks.php.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { request as httpRequest } from 'node:http';
+import { request as httpsRequest } from 'node:https';
 import { resolve } from 'node:path';
 
 const external = process.env.SFCO_TEST_URL?.replace( /\/$/, '' );
@@ -80,19 +82,43 @@ async function woocommerce() {
 	throw new Error( `SFCO_WC=${ wanted } is not latest, oldest, next or a version.` );
 }
 
+// One request on a connection of its own, following no redirect. The built-in web server of PHP, which serves
+// the store in CI, drops connections that are kept open for the next request.
+function send( url, { method, headers, body } ) {
+	const target = new URL( url );
+
+	return new Promise( ( done, fail ) => {
+		const request = ( target.protocol === 'https:' ? httpsRequest : httpRequest )(
+			target,
+			{ method, agent: false, headers: { ...headers, connection: 'close', ...( body ? { 'content-length': Buffer.byteLength( body ) } : {} ) } },
+			( response ) => {
+				const chunks = [];
+
+				response.on( 'data', ( chunk ) => chunks.push( chunk ) );
+				response.on( 'end', () => done( { status: response.statusCode, location: response.headers.location || '', cookies: response.headers[ 'set-cookie' ] || [], text: Buffer.concat( chunks ).toString( 'utf8' ) } ) );
+				response.on( 'error', fail );
+			}
+		);
+
+		request.on( 'error', fail );
+		request.setTimeout( 120000, () => request.destroy( new Error( `No answer from ${ target.pathname } within two minutes.` ) ) );
+		request.end( body || undefined );
+	} );
+}
+
 // A visitor: a cookie jar and requests that follow no redirect on their own.
 function visitor() {
 	// Playground logs visitors in unless this cookie says it already did.
 	const jar = new Map( [ [ 'playground_auto_login_already_happened', '1' ] ] );
 
 	async function ask( path, options = {} ) {
-		const response = await fetch( path.startsWith( 'http' ) ? path : base + path, {
-			redirect: 'manual',
-			...options,
+		const response = await send( path.startsWith( 'http' ) ? path : base + path, {
+			method: options.method || 'GET',
+			body: options.body || '',
 			headers: { cookie: [ ...jar ].map( ( [ name, value ] ) => `${ name }=${ value }` ).join( '; ' ), ...( options.headers || {} ) },
 		} );
 
-		for ( const line of response.headers.getSetCookie() ) {
+		for ( const line of response.cookies ) {
 			const [ name, ...value ] = line.split( ';' )[ 0 ].split( '=' );
 
 			if ( /expires=Thu, 01[ -]Jan[ -]1970|max-age=0/i.test( line ) || value.join( '=' ) === '' ) {
@@ -102,7 +128,7 @@ function visitor() {
 			}
 		}
 
-		return { status: response.status, location: response.headers.get( 'location' ) || '', text: await response.text() };
+		return { status: response.status, location: response.location, text: response.text };
 	}
 
 	return {
