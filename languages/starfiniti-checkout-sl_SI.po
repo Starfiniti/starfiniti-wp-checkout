@@ -1,0 +1,92 @@
+# Slovenian translation of Starfiniti Checkout.
+# Compile with `npm run i18n`.
+msgid ""
+msgstr ""
+"Project-Id-Version: Starfiniti Checkout\n"
+"Language: sl_SI\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=4; plural=(n%100==1 ? 0 : n%100==2 ? 1 : n%100==3 || n%100==4 ? 2 : 3);\n"
+
+msgid "Back to cart"
+msgstr "Nazaj v košarico"
+
+msgid "Invoice to a company"
+msgstr "Račun na podjetje"
+
+msgid "Company name"
+msgstr "Naziv podjetja"
+
+msgid "VAT number"
+msgstr "ID za DDV"
+
+#. translators: %s: name of a checkout field.
+msgid "%s is a required field."
+msgstr "Polje %s je obvezno."
+
+msgid "You are not allowed to change these settings."
+msgstr "Teh nastavitev ne smete spreminjati."
+
+msgid "Off: the store uses its own checkout page"
+msgstr "Izklopljeno: trgovina uporablja svojo stran blagajne"
+
+msgid "Preview: only for a browser that opened the preview link"
+msgstr "Predogled: samo za brskalnik, ki je odprl povezavo predogleda"
+
+msgid "On: for every visitor"
+msgstr "Vklopljeno: za vse obiskovalce"
+
+msgid "Settings saved."
+msgstr "Nastavitve so shranjene."
+
+msgid "This checkout stands aside after repeated errors. The store sells through its own checkout page."
+msgstr "Ta blagajna se je po ponovljenih napakah umaknila. Trgovina prodaja prek svoje strani blagajne."
+
+msgid "Switch it back on"
+msgstr "Vklopi jo nazaj"
+
+msgid "Last caught error:"
+msgstr "Zadnja ujeta napaka:"
+
+msgid "Mode"
+msgstr "Način"
+
+msgid "Open the preview (put a product in the cart first)"
+msgstr "Odpri predogled (najprej dodaj izdelek v košarico)"
+
+msgid "Colour of the button"
+msgstr "Barva gumba"
+
+msgid "Empty: the brand colour of the page builder or the theme."
+msgstr "Prazno: barva znamke iz graditelja strani ali teme."
+
+msgid "Logo (ID of a picture in the media library)"
+msgstr "Logotip (ID slike v knjižnici)"
+
+msgid "0: the logo of the site, or its name."
+msgstr "0: logotip strani ali njeno ime."
+
+msgid "Offer the checkbox with the company name and the VAT number"
+msgstr "Ponudi kljukico z nazivom podjetja in ID za DDV"
+
+msgid "The VAT number is required when the checkbox is ticked"
+msgstr "ID za DDV je obvezen, ko je kljukica označena"
+
+msgid "Name of the VAT field"
+msgstr "Ime polja za DDV"
+
+msgid "Keep the name the store used before, so invoices and e-mails find the number in the order."
+msgstr "Ohrani ime, ki ga je trgovina uporabljala prej, da računi in e-pošta številko najdejo v naročilu."
+
+msgid "The update was not installed, because its checksum could not be read from GitHub. Try again later."
+msgstr "Posodobitev ni nameščena, ker njene kontrolne vsote ni bilo mogoče prebrati z GitHuba. Poskusite pozneje."
+
+msgid "The update was not installed, because the downloaded file does not match its published checksum."
+msgstr "Posodobitev ni nameščena, ker se prenesena datoteka ne ujema z objavljeno kontrolno vsoto."
+
+msgid "A one-step checkout page on top of the classic WooCommerce checkout."
+msgstr "Blagajna v enem koraku nad klasično blagajno WooCommerce."
+
+msgid "See the release on GitHub for details."
+msgstr "Podrobnosti so pri izdaji na GitHubu."

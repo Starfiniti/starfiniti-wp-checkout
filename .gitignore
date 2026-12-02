@@ -1,0 +1,11 @@
+node_modules/
+vendor/
+dist/
+.cache/
+test-results/
+playwright-report/
+*.zip
+*.log
+.DS_Store
+Thumbs.db
+.claude/

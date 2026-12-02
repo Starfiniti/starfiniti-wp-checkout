@@ -1,0 +1,21 @@
+{
+  "name": "starfiniti-checkout",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A one-step checkout page on top of the classic WooCommerce checkout.",
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "playground": "wp-playground-cli server --blueprint=playground/blueprint.json --mount-before-install=.:/wordpress/wp-content/plugins/starfiniti-checkout --port=9420",
+    "lint:php": "node scripts/lint-php.mjs",
+    "test": "node tests/run.mjs",
+    "package": "node scripts/package.mjs",
+    "i18n": "node scripts/make-mo.mjs"
+  },
+  "devDependencies": {
+    "@wp-playground/cli": "^3.1.64"
+  }
+}

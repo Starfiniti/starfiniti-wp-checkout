@@ -1,0 +1,50 @@
+# Starfiniti Checkout for WooCommerce
+
+A one-step checkout page on top of the classic WooCommerce checkout.
+
+The form, its fields, the order summary and the payment methods are drawn by WooCommerce itself. The plugin puts them on a page of its own and lays them out: what the buyer fills in and pays with on the left, the order on the right, one column on a phone.
+
+## Why it does not break
+
+- It builds on the classic WooCommerce checkout and its documented hooks. No WooCommerce template is copied, no WooCommerce markup is rewritten, the checkout block is never touched.
+- The checkout works without the JavaScript of the plugin.
+- Switched off, the store sells through its own checkout page. The plugin also stands aside on its own after three caught errors within an hour.
+- No license and no account.
+- Every release places real test orders on the oldest supported, the current and the upcoming WooCommerce before it is published.
+
+## What is in it
+
+- The checkout page, the "order received" page and the "pay for order" page with the logo of the store, a link back to the cart and links to the terms and the privacy policy.
+- "Invoice to a company": a checkbox that opens the company name and the VAT number. Both are required only when it is ticked.
+- Three modes: off, preview for one browser, on for everyone.
+- `wp sfco test`: opens the checkout as a visitor and reads it, without making an order.
+- Slovenian, Croatian and German for what a buyer reads.
+
+## Requirements
+
+WordPress 6.6, WooCommerce 9.4, PHP 8.1, or newer.
+
+## Use
+
+```
+wp sfco status
+wp sfco test
+wp sfco mode preview
+wp sfco mode on
+wp sfco set accent "#e82369"
+wp sfco set vat_key ddv
+```
+
+The same settings are under WooCommerce > Starfiniti Checkout.
+
+To switch the plugin off whatever the settings say, add `define( 'SFCO_DISABLE', true );` to `wp-config.php`.
+
+A store sets its look with CSS properties on `body.sfco`: `--sfco-accent`, `--sfco-accent-text`, `--sfco-text`, `--sfco-muted`, `--sfco-line`, `--sfco-panel`, `--sfco-radius`.
+
+## Not in it
+
+More than one step, order bumps, offers after the purchase, tracking of its own.
+
+## License
+
+GPL-3.0-or-later.

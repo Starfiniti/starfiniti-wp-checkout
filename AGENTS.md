@@ -1,0 +1,73 @@
+# Starfiniti Checkout: working rules
+
+Read this before changing anything.
+
+## What this plugin is
+
+A small WooCommerce plugin that gives a store a one-step checkout page. It replaces the FunnelKit checkout on Starfiniti client stores. It is the checkout page only. The side cart lives in Starfiniti Cart.
+
+## The one rule: it must not break a checkout
+
+Two things broke checkouts on our stores before, and this plugin exists because of them. A custom checkout that reached into the WooCommerce checkout block with JavaScript stopped taking orders after a WooCommerce update. A third-party checkout plugin stopped working when its license check and its own update failed. So:
+
+1. The form is the classic WooCommerce checkout, printed by `[woocommerce_checkout]`. WooCommerce draws the fields, the order summary and the payment methods from its own templates and refreshes them with its own script.
+2. No WooCommerce template is copied or replaced. No WooCommerce markup is rewritten. The checkout block is never touched. Layout is CSS, fields are added through `woocommerce_checkout_fields`.
+3. The checkout works without the JavaScript of this plugin. The script only opens and closes the company fields. It sets the class that lets the stylesheet hide them as its last statement.
+4. Switched off, the store sells through its own checkout page. The same when the plugin is deactivated, when `SFCO_DISABLE` is set, and after three caught errors within an hour (`Guard`).
+5. Every hook callback runs through `Guard::call()`. An error is caught, written down, and the hook answers as if the plugin were not installed.
+6. No license, no account, no call home. The only outside request is the update check against the GitHub releases of this repository.
+7. A release goes out only after CI placed real test orders on the oldest supported, the current and the upcoming WooCommerce. A weekly run against the upcoming WooCommerce warns before the stores update.
+
+A change that cannot keep these rules does not go in.
+
+## Keep it small
+
+- No external services, no custom database tables, no build step. Plain PHP, plain JavaScript, plain CSS.
+- No page builder inside the plugin, no multi-step flow, no funnels, no analytics.
+- A feature goes in only when a real store needs it. The inventory of what the stores use is in the plan.
+
+## How it works
+
+1. `Mode` decides per request whether this checkout is in use: `off`, `preview` (only for a browser that opened `?sfco_preview=1`) or `on`.
+2. `Page` hands WordPress `templates/checkout.php` for the checkout page, the "order received" page and the "pay for order" page. The template prints a header, `[woocommerce_checkout]` and a foot, with `wp_head()` and `wp_footer()`, so the scripts of WooCommerce and of the payment plugins load as on any page.
+3. `assets/checkout.css` lays the classic markup out in two columns and draws it. It styles everything itself, because a store may or may not load the stylesheets of WooCommerce. Every rule starts with `body.sfco`.
+4. `Company` adds "Invoice to a company": a checkbox, the company name and the VAT number. The server asks for the two fields only when the checkbox is ticked. A store keeps the name its VAT field had before, so invoices and e-mails find the number in the order.
+5. `Health` buys as a visitor up to the last step: product into the cart, checkout page opened and read, form never sent. `wp sfco test` runs it.
+
+## Where things are
+
+- `starfiniti-checkout.php` loads the classes and starts `Plugin` once WooCommerce is there.
+- `src/Settings.php` reads and writes the one option, `sfco_settings`. Every way of changing settings goes through `Settings::save()`: `src/Admin/SettingsPage.php` (WooCommerce > Starfiniti Checkout) and `src/Cli.php` (`wp sfco`).
+- `src/Mode.php`, `src/Page.php`, `src/Company.php`, `src/Guard.php`, `src/Health.php` as described above.
+- `src/LiteSpeed.php` keeps the stylesheet and the script out of the CSS and JS optimization of LiteSpeed Cache.
+- `src/Updater.php` offers new GitHub releases to WordPress and checks each package against its published SHA-256 checksum before it is installed.
+- `templates/checkout.php` is the page. It is the only template.
+- `playground/setup.php` builds the demo store: two products, delivery for Slovenia, cash on delivery and bank transfer, and a classic checkout page of the store itself to fall back to.
+- `tests/checks.php` runs inside a real WordPress. `tests/run.mjs` starts the demo store in WordPress Playground for the asked WooCommerce version and then buys over HTTP, without JavaScript. `tests/helper.php` is a must-use plugin of the test store only.
+
+## Conventions
+
+- Namespace `Starfiniti\Checkout`, PSR-4 under `src/`.
+- Prefix `sfco_` for options, hooks and handles, `SFCO_` for constants. CSS classes start with `.sfco-`.
+- Text domain `starfiniti-checkout`. Source strings in English, translations in `languages/`. Words WooCommerce already has (the page titles) use the text domain of WooCommerce.
+- WordPress coding standards: tabs, Yoda conditions, escaped output, sanitized input, nonces and capability checks on every write.
+- Requirements: WordPress 6.6+, WooCommerce 9.4+, PHP 8.1+.
+
+## Commands
+
+- `npm run playground` starts the demo store at `http://127.0.0.1:9420/` with this checkout switched on.
+- `npm test` runs the checks and places test orders in WordPress Playground. `SFCO_WC=oldest`, `SFCO_WC=next` or `SFCO_WC=11.2.2` picks the WooCommerce version. A change in behaviour comes with a check.
+- `npm run lint:php` checks PHP syntax. `npm run i18n` compiles `languages/*.po` into `.mo`.
+- `npm run package` builds the release ZIP and its checksum in `dist/` from the last commit.
+- On a store: `wp sfco status`, `wp sfco mode off|preview|on`, `wp sfco set <key> <value>`, `wp sfco test`, `wp sfco reset`.
+
+## Putting it on a store
+
+1. Run `wp sfco test` with the mode `off`. It tells whether the checkout page of the store itself sells. That page is what the store falls back to, so it has to work before this checkout goes on.
+2. `wp sfco mode preview`, open the preview link, place a test order with every payment method of the store.
+3. `wp sfco mode on`. The checkout plugin that was there before is only deactivated, never deleted.
+4. `wp sfco test` again, and after every WooCommerce update.
+
+## Git
+
+Work on `main`. Commit and push after every finished step. A release is a `v<version>` tag on a commit whose version is the same in `package.json`, the plugin header, `SFCO_VERSION` and `CHANGELOG.md`: CI checks it, builds the ZIP and publishes it. Never commit credentials, server addresses or client data.

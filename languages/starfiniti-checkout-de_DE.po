@@ -1,0 +1,26 @@
+# German translation of Starfiniti Checkout: what a buyer reads.
+# Compile with `npm run i18n`.
+msgid ""
+msgstr ""
+"Project-Id-Version: Starfiniti Checkout\n"
+"Language: de_DE\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Back to cart"
+msgstr "Zurück zum Warenkorb"
+
+msgid "Invoice to a company"
+msgstr "Rechnung an ein Unternehmen"
+
+msgid "Company name"
+msgstr "Firmenname"
+
+msgid "VAT number"
+msgstr "USt-IdNr."
+
+#. translators: %s: name of a checkout field.
+msgid "%s is a required field."
+msgstr "%s ist ein Pflichtfeld."

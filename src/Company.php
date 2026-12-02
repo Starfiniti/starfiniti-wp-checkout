@@ -1,0 +1,190 @@
+<?php
+/**
+ * "Invoice to a company": a checkbox, the company name and the VAT number.
+ *
+ * @package StarfinitiCheckout
+ */
+
+namespace Starfiniti\Checkout;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * The fields are ordinary WooCommerce checkout fields. Without the script of the plugin they are simply visible
+ * and optional. The server asks for them only when the checkbox is ticked.
+ */
+final class Company {
+
+	public const CHECKBOX = 'sfco_company_invoice';
+
+	public const META = '_sfco_company_invoice';
+
+	public function register(): void {
+		add_filter( 'woocommerce_checkout_fields', array( $this, 'fields' ), 20 );
+		add_action( 'woocommerce_after_checkout_validation', array( $this, 'validate' ), 10, 2 );
+		add_action( 'woocommerce_checkout_create_order', array( $this, 'save' ), 10, 2 );
+		add_action( 'woocommerce_admin_order_data_after_billing_address', array( $this, 'admin' ) );
+		add_filter( 'woocommerce_email_order_meta_fields', array( $this, 'email' ), 10, 3 );
+	}
+
+	public static function enabled(): bool {
+		return Mode::active() && Settings::get()['company'];
+	}
+
+	/**
+	 * The order meta that holds the VAT number. WooCommerce itself saves a field named "billing_..." as "_billing_...".
+	 */
+	public static function vat_meta(): string {
+		$key = Settings::get()['vat_key'];
+
+		return str_starts_with( $key, 'billing_' ) ? '_' . $key : $key;
+	}
+
+	/**
+	 * @param mixed $fields Checkout fields by group.
+	 * @return mixed
+	 */
+	public function fields( $fields ) {
+		return Guard::call(
+			static function () use ( $fields ) {
+				if ( ! is_array( $fields ) || ! self::enabled() ) {
+					return $fields;
+				}
+
+				$billing = is_array( $fields['billing'] ?? null ) ? $fields['billing'] : array();
+				$company = is_array( $billing['billing_company'] ?? null ) ? $billing['billing_company'] : array( 'label' => __( 'Company name', 'starfiniti-checkout' ) );
+
+				$billing[ self::CHECKBOX ] = array(
+					'type'     => 'checkbox',
+					'label'    => __( 'Invoice to a company', 'starfiniti-checkout' ),
+					'required' => false,
+					'class'    => array( 'form-row-wide', 'sfco-company-toggle' ),
+					'priority' => 120,
+				);
+
+				// After the address and the contact fields, under the checkbox that opens them.
+				$company['required']     = false;
+				$company['priority']     = 121;
+				$company['class']        = array_values( array_unique( array_merge( array( 'form-row-wide' ), array_diff( (array) ( $company['class'] ?? array() ), array( 'form-row-first', 'form-row-last' ) ), array( 'sfco-company-field', 'sfco-company-row', 'sfco-company-required' ) ) ) );
+				$company['autocomplete'] = 'organization';
+
+				$billing['billing_company'] = $company;
+
+				$settings = Settings::get();
+
+				// The star on a label is drawn by the stylesheet: the server asks for the field only under a ticked checkbox.
+				$billing[ $settings['vat_key'] ] = array(
+					'type'     => 'text',
+					'label'    => __( 'VAT number', 'starfiniti-checkout' ),
+					'required' => false,
+					'class'    => array_merge( array( 'form-row-wide', 'sfco-company-field', 'sfco-company-row' ), $settings['vat_required'] ? array( 'sfco-company-required' ) : array() ),
+					'priority' => 122,
+				);
+
+				$fields['billing'] = $billing;
+
+				return $fields;
+			},
+			$fields
+		);
+	}
+
+	/**
+	 * @param mixed $data   What the buyer sent, cleaned by WooCommerce.
+	 * @param mixed $errors Errors of the checkout so far.
+	 */
+	public function validate( $data, $errors ): void {
+		Guard::call(
+			static function () use ( $data, $errors ): void {
+				if ( ! is_array( $data ) || ! $errors instanceof \WP_Error || ! self::enabled() || empty( $data[ self::CHECKBOX ] ) ) {
+					return;
+				}
+
+				$settings = Settings::get();
+				$required = array( 'billing_company' => __( 'Company name', 'starfiniti-checkout' ) );
+
+				if ( $settings['vat_required'] ) {
+					$required[ $settings['vat_key'] ] = __( 'VAT number', 'starfiniti-checkout' );
+				}
+
+				foreach ( $required as $key => $label ) {
+					if ( '' === trim( (string) ( $data[ $key ] ?? '' ) ) ) {
+						/* translators: %s: name of a checkout field. */
+						$errors->add( 'sfco_' . $key . '_required', sprintf( __( '%s is a required field.', 'starfiniti-checkout' ), '<strong>' . esc_html( $label ) . '</strong>' ), array( 'id' => $key ) );
+					}
+				}
+			}
+		);
+	}
+
+	/**
+	 * @param mixed $order Order being created.
+	 * @param mixed $data  What the buyer sent, cleaned by WooCommerce.
+	 */
+	public function save( $order, $data ): void {
+		Guard::call(
+			static function () use ( $order, $data ): void {
+				if ( ! $order instanceof \WC_Order || ! is_array( $data ) || ! self::enabled() ) {
+					return;
+				}
+
+				if ( ! empty( $data[ self::CHECKBOX ] ) ) {
+					$order->update_meta_data( self::META, 'yes' );
+				}
+
+				$key = Settings::get()['vat_key'];
+				$vat = trim( (string) ( $data[ $key ] ?? '' ) );
+
+				// WooCommerce saves a "billing_..." field on its own.
+				if ( '' !== $vat && ! str_starts_with( $key, 'billing_' ) ) {
+					$order->update_meta_data( $key, $vat );
+				}
+			}
+		);
+	}
+
+	/**
+	 * Shows the VAT number with the billing address on the order screen.
+	 *
+	 * @param mixed $order Order shown.
+	 */
+	public function admin( $order ): void {
+		Guard::call(
+			static function () use ( $order ): void {
+				$vat = $order instanceof \WC_Order ? (string) $order->get_meta( self::vat_meta() ) : '';
+
+				if ( '' !== $vat ) {
+					echo '<p><strong>' . esc_html__( 'VAT number', 'starfiniti-checkout' ) . ':</strong> ' . esc_html( $vat ) . '</p>';
+				}
+			}
+		);
+	}
+
+	/**
+	 * Adds the VAT number to the e-mails of the order.
+	 *
+	 * @param mixed $fields        Fields listed so far.
+	 * @param mixed $sent_to_admin Whether the e-mail goes to the store.
+	 * @param mixed $order         Order of the e-mail.
+	 * @return mixed
+	 */
+	public function email( $fields, $sent_to_admin, $order ) {
+		return Guard::call(
+			static function () use ( $fields, $order ) {
+				$vat = $order instanceof \WC_Order ? (string) $order->get_meta( self::vat_meta() ) : '';
+
+				if ( is_array( $fields ) && '' !== $vat ) {
+					$fields['sfco_vat'] = array(
+						'label' => __( 'VAT number', 'starfiniti-checkout' ),
+						'value' => $vat,
+					);
+				}
+
+				return $fields;
+			},
+			$fields
+		);
+	}
+}

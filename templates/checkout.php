@@ -1,0 +1,64 @@
+<?php
+/**
+ * The page of the checkout: a header with the logo, the classic WooCommerce checkout, a foot with the terms.
+ *
+ * WooCommerce draws everything inside the shortcode: the form, the "order received" page and the "pay for order"
+ * page. The scripts of WooCommerce and of the payment plugins load through wp_head() and wp_footer() as on any page.
+ *
+ * @package StarfinitiCheckout
+ */
+
+use Starfiniti\Checkout\Page;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+$sfco_step   = Page::step();
+$sfco_titles = array(
+	// The words of WooCommerce itself, so every store reads them in its language.
+	'form'     => __( 'Checkout', 'woocommerce' ), // phpcs:ignore WordPress.WP.I18n.TextDomainMismatch
+	'received' => __( 'Order received', 'woocommerce' ), // phpcs:ignore WordPress.WP.I18n.TextDomainMismatch
+	'pay'      => __( 'Pay for order', 'woocommerce' ), // phpcs:ignore WordPress.WP.I18n.TextDomainMismatch
+);
+?><!DOCTYPE html>
+<html <?php language_attributes(); ?>>
+<head>
+<meta charset="<?php bloginfo( 'charset' ); ?>">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<?php if ( ! current_theme_supports( 'title-tag' ) ) : ?>
+<title><?php echo esc_html( wp_get_document_title() ); ?></title>
+<?php endif; ?>
+<?php wp_head(); ?>
+</head>
+<body <?php body_class(); ?>>
+<?php wp_body_open(); ?>
+<div class="sfco-page">
+	<header class="sfco-header">
+		<div class="sfco-shell sfco-header__row">
+			<a class="sfco-logo" href="<?php echo esc_url( home_url( '/' ) ); ?>"><?php echo Page::logo(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in Page::logo(). ?></a>
+			<?php if ( 'form' === $sfco_step ) : ?>
+			<a class="sfco-back" href="<?php echo esc_url( wc_get_cart_url() ); ?>"><?php esc_html_e( 'Back to cart', 'starfiniti-checkout' ); ?></a>
+			<?php endif; ?>
+		</div>
+	</header>
+	<main class="sfco-main">
+		<div class="sfco-shell">
+			<h1 class="sfco-title"><?php echo esc_html( $sfco_titles[ $sfco_step ] ); ?></h1>
+			<div class="woocommerce">
+				<?php echo do_shortcode( '[woocommerce_checkout]' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Drawn by WooCommerce. ?>
+			</div>
+		</div>
+	</main>
+	<footer class="sfco-footer">
+		<div class="sfco-shell sfco-footer__row">
+			<span class="sfco-footer__name">&copy; <?php echo esc_html( gmdate( 'Y' ) . ' ' . get_bloginfo( 'name' ) ); ?></span>
+			<?php foreach ( Page::links() as $sfco_url => $sfco_label ) : ?>
+			<a href="<?php echo esc_url( $sfco_url ); ?>" target="_blank" rel="noopener"><?php echo esc_html( $sfco_label ); ?></a>
+			<?php endforeach; ?>
+		</div>
+	</footer>
+</div>
+<?php wp_footer(); ?>
+</body>
+</html>

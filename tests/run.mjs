@@ -1,0 +1,409 @@
+// Buys in a real store as a visitor without JavaScript would, and checks what comes out.
+//
+// Without arguments it starts the demo store in WordPress Playground with the WooCommerce version asked for,
+// runs tests/checks.php in it and then places real test orders over HTTP.
+//
+//   SFCO_WC=latest    the current WooCommerce (default)
+//   SFCO_WC=oldest    the newest release of the oldest supported line (9.4)
+//   SFCO_WC=next      the newest beta or release candidate, or the nightly build when there is none
+//   SFCO_WC=11.2.2    that version
+//
+// With SFCO_TEST_URL set it skips Playground and buys in that store instead. The store must hold the demo
+// catalog (playground/setup.php), tests/helper.php in mu-plugins and the report of tests/checks.php.
+import { spawn } from 'node:child_process';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+const external = process.env.SFCO_TEST_URL?.replace( /\/$/, '' );
+const port = Number( process.env.SFCO_TEST_PORT || 9421 );
+const base = external || `http://127.0.0.1:${ port }`;
+const report = resolve( process.env.SFCO_TEST_RESULTS || '.cache/test-results.json' );
+const wanted = process.env.SFCO_WC || 'latest';
+const oldestLine = '9.4';
+const results = [];
+let server;
+
+function check( name, pass, detail = '' ) {
+	results.push( { name, pass: Boolean( pass ), detail: pass ? '' : String( typeof detail === 'string' ? detail : JSON.stringify( detail ) ).slice( 0, 1200 ) } );
+}
+
+// Where the WooCommerce ZIP of the asked version comes from.
+async function woocommerce() {
+	if ( wanted === 'latest' ) {
+		return { label: 'latest', data: { resource: 'wordpress.org/plugins', slug: 'woocommerce' } };
+	}
+
+	const zip = ( version ) => ( { label: version, data: { resource: 'url', url: `https://downloads.wordpress.org/plugin/woocommerce.${ version }.zip` } } );
+
+	if ( /^\d+\.\d+\.\d+/.test( wanted ) ) {
+		return zip( wanted );
+	}
+
+	const info = await ( await fetch( 'https://api.wordpress.org/plugins/info/1.0/woocommerce.json' ) ).json();
+	const rank = ( version ) => {
+		const part = version.match( /^(\d+)\.(\d+)\.(\d+)(?:-(beta|rc)\.?(\d+))?$/ );
+
+		return part ? [ Number( part[ 1 ] ), Number( part[ 2 ] ), Number( part[ 3 ] ), { beta: 0, rc: 1 }[ part[ 4 ] ] ?? 2, Number( part[ 5 ] || 0 ) ] : null;
+	};
+	const order = ( a, b ) => {
+		for ( let i = 0; i < 5; i++ ) {
+			if ( a[ i ] !== b[ i ] ) {
+				return a[ i ] - b[ i ];
+			}
+		}
+
+		return 0;
+	};
+	const versions = Object.keys( info.versions ).filter( rank ).sort( ( a, b ) => order( rank( a ), rank( b ) ) );
+
+	if ( wanted === 'oldest' ) {
+		const line = versions.filter( ( version ) => version.startsWith( `${ oldestLine }.` ) && rank( version )[ 3 ] === 2 );
+
+		if ( ! line.length ) {
+			throw new Error( `wordpress.org lists no WooCommerce ${ oldestLine }.` );
+		}
+
+		return zip( line.at( -1 ) );
+	}
+
+	if ( wanted === 'next' ) {
+		const newest = versions.at( -1 );
+
+		// Newer than the current release: a beta or a release candidate of the next one.
+		if ( order( rank( newest ), rank( info.version ) ) > 0 ) {
+			return zip( newest );
+		}
+
+		return { label: 'nightly', data: { resource: 'url', url: 'https://github.com/woocommerce/woocommerce/releases/download/nightly/woocommerce-trunk-nightly.zip' } };
+	}
+
+	throw new Error( `SFCO_WC=${ wanted } is not latest, oldest, next or a version.` );
+}
+
+// A visitor: a cookie jar and requests that follow no redirect on their own.
+function visitor() {
+	// Playground logs visitors in unless this cookie says it already did.
+	const jar = new Map( [ [ 'playground_auto_login_already_happened', '1' ] ] );
+
+	async function ask( path, options = {} ) {
+		const response = await fetch( path.startsWith( 'http' ) ? path : base + path, {
+			redirect: 'manual',
+			...options,
+			headers: { cookie: [ ...jar ].map( ( [ name, value ] ) => `${ name }=${ value }` ).join( '; ' ), ...( options.headers || {} ) },
+		} );
+
+		for ( const line of response.headers.getSetCookie() ) {
+			const [ name, ...value ] = line.split( ';' )[ 0 ].split( '=' );
+
+			if ( /expires=Thu, 01[ -]Jan[ -]1970|max-age=0/i.test( line ) || value.join( '=' ) === '' ) {
+				jar.delete( name.trim() );
+			} else {
+				jar.set( name.trim(), value.join( '=' ) );
+			}
+		}
+
+		return { status: response.status, location: response.headers.get( 'location' ) || '', text: await response.text() };
+	}
+
+	return {
+		jar,
+		get: ( path ) => ask( path ),
+		// Follows redirects the way a browser does, keeping the cookies.
+		async open( path ) {
+			let page = await ask( path );
+
+			for ( let hop = 0; hop < 5 && [ 301, 302, 303, 307 ].includes( page.status ) && page.location; hop++ ) {
+				page = await ask( page.location );
+			}
+
+			return page;
+		},
+		post: ( path, fields ) => ask( path, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams( fields ).toString() } ),
+	};
+}
+
+const bodyClass = ( html ) => ` ${ html.match( /<body[^>]*class="([^"]*)"/ )?.[ 1 ] ?? '' } `;
+const ours = ( html ) => bodyClass( html ).includes( ' sfco ' );
+const nonce = ( html ) => html.match( /name="woocommerce-process-checkout-nonce" value="([^"]+)"/ )?.[ 1 ] ?? '';
+const helper = async ( query ) => JSON.parse( ( await visitor().get( `/?sfco_test=${ query }` ) ).text );
+
+const buyer = ( extra = {} ) => ( {
+	billing_first_name: 'Živa',
+	billing_last_name: 'Čižmek',
+	billing_company: '',
+	billing_country: 'SI',
+	billing_address_1: 'Šmartinska cesta 5',
+	billing_address_2: '',
+	billing_city: 'Žalec',
+	billing_state: '',
+	billing_postcode: '3310',
+	billing_phone: '041000000',
+	billing_email: 'ziva@example.com',
+	order_comments: '',
+	payment_method: 'cod',
+	terms: 'on',
+	'terms-field': '1',
+	...extra,
+} );
+
+// Puts a product in the cart, opens the checkout and sends the form. Returns every step.
+async function buy( shop, fields, { product = shop.small, before = null } = {} ) {
+	const person = visitor();
+
+	if ( before ) {
+		await before( person );
+	}
+
+	await person.get( `/?add-to-cart=${ product }` );
+
+	const page = await person.open( shop.checkout );
+	const sent = await person.post( '/?wc-ajax=checkout', { ...fields, 'woocommerce-process-checkout-nonce': nonce( page.text ), _wp_http_referer: shop.checkout } );
+	let answer = null;
+
+	try {
+		answer = JSON.parse( sent.text );
+	} catch {
+		answer = { result: 'unreadable', messages: sent.text.slice( 0, 400 ) };
+	}
+
+	const received = answer.result === 'success' ? await person.open( answer.redirect ) : null;
+
+	return { person, page, answer, received };
+}
+
+async function startPlayground() {
+	const source = await woocommerce();
+	const blueprint = JSON.parse( readFileSync( 'playground/blueprint.json', 'utf8' ) );
+
+	blueprint.login = false;
+	blueprint.steps.find( ( step ) => step.step === 'installPlugin' ).pluginData = source.data;
+	blueprint.steps.push( {
+		step: 'runPHP',
+		// An error that stops the checks is reported as a failed check.
+		code: `<?php
+require_once '/wordpress/wp-load.php';
+$plugin = '/wordpress/wp-content/plugins/starfiniti-checkout/';
+wp_mkdir_p( WPMU_PLUGIN_DIR );
+copy( $plugin . 'tests/helper.php', WPMU_PLUGIN_DIR . '/sfco-test-helper.php' );
+try {
+	require $plugin . 'tests/checks.php';
+} catch ( Throwable $error ) {
+	$failed = array( 'name' => 'tests/checks.php ran to the end', 'pass' => false, 'detail' => $error->getMessage() . ' in ' . $error->getFile() . ':' . $error->getLine() );
+	file_put_contents( $plugin . '.cache/test-results.json', json_encode( array( 'checks' => array( $failed ), 'shop' => null ) ) );
+}`,
+	} );
+
+	mkdirSync( '.cache', { recursive: true } );
+	rmSync( report, { force: true } );
+	writeFileSync( '.cache/test-blueprint.json', JSON.stringify( blueprint ) );
+	console.log( `WooCommerce asked for: ${ wanted } (${ source.label })` );
+
+	let output = '';
+	let exited = false;
+
+	server = spawn(
+		process.execPath,
+		[ 'node_modules/@wp-playground/cli/wp-playground.js', 'server', '--blueprint=.cache/test-blueprint.json', '--mount-before-install=.:/wordpress/wp-content/plugins/starfiniti-checkout', `--port=${ port }` ],
+		{ stdio: [ 'ignore', 'pipe', 'pipe' ] }
+	);
+	server.stdout.on( 'data', ( chunk ) => ( output += chunk ) );
+	server.stderr.on( 'data', ( chunk ) => ( output += chunk ) );
+	server.on( 'exit', () => ( exited = true ) );
+
+	const deadline = Date.now() + 12 * 60 * 1000;
+
+	while ( Date.now() < deadline ) {
+		if ( exited ) {
+			throw new Error( `WordPress Playground stopped before the store was ready.\n${ output.slice( -3000 ) }` );
+		}
+
+		if ( existsSync( report ) ) {
+			const ready = await visitor().get( '/' ).catch( () => null );
+
+			if ( ready && ready.status < 500 ) {
+				return;
+			}
+		}
+
+		await new Promise( ( done ) => setTimeout( done, 2000 ) );
+	}
+
+	throw new Error( `The store did not answer within twelve minutes.\n${ output.slice( -3000 ) }` );
+}
+
+async function checkoutChecks( shop ) {
+	// 1. The page, as this plugin draws it.
+	const first = await buy( shop, buyer() );
+	const html = first.page.text;
+
+	check( 'page: the checkout answers', first.page.status === 200, first.page.status );
+	check( 'page: it is the page of the plugin', ours( html ) && bodyClass( html ).includes( ' sfco-form ' ) && bodyClass( html ).includes( ' woocommerce-checkout ' ), bodyClass( html ) );
+	check( 'page: the stylesheet and the script of the plugin are on it', html.includes( 'starfiniti-checkout/assets/checkout.css' ) && html.includes( 'starfiniti-checkout/assets/checkout.js' ) );
+	check( 'page: the form is the classic checkout of WooCommerce, with its own script', /<form[^>]*name="checkout"[^>]*class="checkout woocommerce-checkout"/.test( html ) && /woocommerce\/assets\/js\/frontend\/checkout(\.min)?\.js/.test( html ) && html.includes( 'wc_checkout_params' ) );
+	check( 'page: the parts WooCommerce refreshes carry the names it looks for', html.includes( 'id="customer_details"' ) && html.includes( 'id="order_review"' ) && html.includes( 'woocommerce-checkout-review-order-table' ) && /id="payment"[^>]*class="woocommerce-checkout-payment"/.test( html ) );
+	check( 'page: both payment methods of the store are offered', html.includes( 'id="payment_method_cod"' ) && html.includes( 'id="payment_method_bacs"' ) );
+	check( 'page: the button that places the order is there', html.includes( 'id="place_order"' ) );
+	check( 'page: the header shows the store and the way back to the cart', html.includes( 'class="sfco-logo"' ) && new RegExp( `class="sfco-back" href="[^"]*${ shop.cart }"` ).test( html ) );
+	check( 'page: the foot links to the terms and the privacy policy', ( html.match( /<footer class="sfco-footer">[\s\S]*?<\/footer>/ )?.[ 0 ].match( /<a /g ) || [] ).length === 2 );
+	check( 'page: the theme draws nothing around it', ! html.includes( 'id="masthead"' ) && ! html.includes( 'storefront-primary-navigation' ) );
+	check( 'page: it has a title and keeps search engines out', /<title>[^<]+<\/title>/.test( html ) && /<meta name=["']robots["'][^>]*noindex/.test( html ) );
+	check( 'company: the checkbox, the company name and the VAT number are in the form', html.includes( 'name="sfco_company_invoice"' ) && html.includes( 'name="billing_company"' ) && html.includes( 'name="billing_vat"' ) );
+	check( 'company: both fields are marked for the script', ( html.match( /class="[^"]*sfco-company-field[^"]*"/g ) || [] ).length === 2 );
+
+	// 2. What the script of WooCommerce asks for while the form is filled in.
+	const filling = visitor();
+
+	await filling.get( `/?add-to-cart=${ shop.small }` );
+
+	const open = await filling.open( shop.checkout );
+	const refresh = await filling.post( '/?wc-ajax=update_order_review', {
+		security: open.text.match( /"update_order_review_nonce":"([^"]+)"/ )?.[ 1 ] ?? '',
+		country: 'SI',
+		postcode: '3310',
+		payment_method: 'bacs',
+		post_data: new URLSearchParams( buyer( { payment_method: 'bacs' } ) ).toString(),
+	} );
+	let fragments = {};
+
+	try {
+		fragments = JSON.parse( refresh.text ).fragments || {};
+	} catch {
+		fragments = {};
+	}
+
+	check( 'refresh: WooCommerce sends the summary and the payment as the two parts its script swaps', Object.keys( fragments ).includes( '.woocommerce-checkout-review-order-table' ) && Object.keys( fragments ).includes( '.woocommerce-checkout-payment' ), refresh.text.slice( 0, 300 ) );
+	check( 'refresh: the payment the buyer picked stays picked', /id="payment_method_bacs"[^>]*checked/.test( fragments[ '.woocommerce-checkout-payment' ] || '' ) );
+
+	// 3. An order by a person, without JavaScript.
+	check( 'order: the form is accepted', first.answer.result === 'success' && /order-received/.test( first.answer.redirect ), first.answer );
+
+	const order = await helper( 'order' );
+
+	check( 'order: it is in the store, paid on delivery, with delivery added', order.id > 0 && order.payment === 'cod' && [ 'processing', 'on-hold' ].includes( order.status ) && Number( order.total ) === 23.8 && Number( order.shipping ) === 3.9, order );
+	check( 'order: letters with carons arrive whole', order.city === 'Žalec', order.city );
+	check( 'order: a person leaves no company behind', order.company === '' && order.flag === '' && order.vat === '', order );
+	check( 'received: the "order received" page is the page of the plugin', first.received?.status === 200 && bodyClass( first.received.text ).includes( ' sfco-received ' ) && first.received.text.includes( 'woocommerce-order' ) && first.received.text.includes( String( order.id ) ), first.received?.status );
+	check( 'received: it offers no way back to a cart that is empty now', ! first.received?.text.includes( 'class="sfco-back"' ) );
+
+	// 4. An order by a company.
+	const missing = await buy( shop, buyer( { sfco_company_invoice: '1' } ) );
+	const said = String( missing.answer.messages || '' );
+
+	check( 'company: a ticked checkbox without the fields is refused by the server', missing.answer.result === 'failure' && said.includes( 'sfco_' ) === false && ( said.match( /<li/g ) || [] ).length === 2, missing.answer );
+	check( 'company: the refusal names both fields', /Company name/.test( said ) && /VAT number/.test( said ), said );
+	check( 'company: a refused form makes no order', ( await helper( 'order' ) ).count === order.count );
+
+	const company = await buy( shop, buyer( { sfco_company_invoice: '1', billing_company: 'Demo d.o.o.', billing_vat: 'SI12345678', payment_method: 'bacs' } ) );
+	const second = await helper( 'order' );
+
+	check( 'company: filled in, the order is accepted', company.answer.result === 'success', company.answer );
+	check( 'company: the order holds the company, the VAT number and the mark', second.id > order.id && second.company === 'Demo d.o.o.' && second.vat === 'SI12345678' && second.vat_meta === '_billing_vat' && second.flag === 'yes' && second.payment === 'bacs', second );
+
+	// 5. A store that keeps the name its VAT field had.
+	await helper( 'set&vat_key=ddv' );
+	const renamed = await buy( shop, buyer( { sfco_company_invoice: '1', billing_company: 'Demo d.o.o.', ddv: 'SI87654321' } ) );
+	const third = await helper( 'order' );
+
+	check( 'company: the VAT field takes the name the store gives it', renamed.page.text.includes( 'name="ddv"' ) && ! renamed.page.text.includes( 'name="billing_vat"' ) );
+	check( 'company: the number is saved in the order under that name', renamed.answer.result === 'success' && third.vat_meta === 'ddv' && third.vat === 'SI87654321', third );
+	await helper( 'set&vat_key=billing_vat' );
+
+	await helper( 'set&company=no' );
+	const plain = await buy( shop, buyer() );
+
+	check( 'company: a store can do without it', ! plain.page.text.includes( 'sfco_company_invoice' ) && plain.answer.result === 'success' );
+	await helper( 'set&company=yes' );
+
+	// 6. A larger cart: free delivery is offered, as the store set it.
+	const large = await buy( shop, buyer(), { product: shop.large } );
+
+	check( 'delivery: what the store offers for a cart shows in the summary', large.page.text.includes( 'free_shipping' ) && ! first.page.text.includes( 'free_shipping' ) );
+
+	// 7. Switched off: the store sells through its own page.
+	await helper( 'set&mode=off' );
+	const off = await buy( shop, buyer() );
+	const before = await helper( 'order' );
+
+	check( 'off: the checkout is the page of the store itself', off.page.status === 200 && ! ours( off.page.text ) && ! off.page.text.includes( 'starfiniti-checkout/assets' ) && off.page.text.includes( 'id="masthead"' ), bodyClass( off.page.text ) );
+	check( 'off: the plugin adds no field', ! off.page.text.includes( 'sfco_company_invoice' ) );
+	check( 'off: the store sells', off.answer.result === 'success' && before.id > third.id, off.answer );
+
+	// 8. Preview: only the browser that asked sees it.
+	await helper( 'set&mode=preview' );
+	const stranger = await buy( shop, buyer() );
+	const invited = await buy( shop, buyer( { sfco_company_invoice: '1' } ), { before: ( person ) => person.get( '/?sfco_preview=1' ) } );
+
+	check( 'preview: a visitor gets the page of the store and can buy', ! ours( stranger.page.text ) && stranger.answer.result === 'success' );
+	check( 'preview: the browser that opened the preview link gets the page of the plugin', invited.person.jar.get( 'sfco_preview' ) === '1' && ours( invited.page.text ) );
+	check( 'preview: the form that browser sends is checked by the plugin too', invited.answer.result === 'failure' && /VAT number/.test( String( invited.answer.messages ) ), invited.answer );
+
+	const left = visitor();
+
+	await left.get( '/?sfco_preview=1' );
+	await left.get( '/?sfco_preview=0' );
+	check( 'preview: the same link with 0 ends it', ! left.jar.has( 'sfco_preview' ) );
+
+	// 9. Standing aside after errors: the store sells through its own page until somebody switches the plugin back on.
+	await helper( 'set&mode=on' );
+	await helper( 'trip' );
+	const aside = await buy( shop, buyer() );
+
+	check( 'guard: after repeated errors the checkout is the page of the store itself', ! ours( aside.page.text ) && aside.answer.result === 'success' );
+	await helper( 'reset' );
+	check( 'guard: switched back on, the page of the plugin returns', ours( ( await buy( shop, buyer() ) ).page.text ) );
+
+	// 10. An empty cart is sent to the cart, as WooCommerce does.
+	const empty = await visitor().get( shop.checkout );
+
+	check( 'empty: a visitor with an empty cart is sent away from the checkout by WooCommerce', [ 301, 302 ].includes( empty.status ) && empty.location.includes( shop.cart ), `${ empty.status } ${ empty.location }` );
+}
+
+// What the files themselves promise.
+function fileChecks() {
+	const script = readFileSync( 'assets/checkout.js', 'utf8' );
+	const styles = readFileSync( 'assets/checkout.css', 'utf8' );
+	const statements = script.trim().split( '\n' ).map( ( line ) => line.trim() ).filter( ( line ) => line && ! line.startsWith( '//' ) );
+
+	check( 'script: the class that lets the stylesheet hide the company fields is set last, after everything else worked', statements.at( -2 ) === "document.documentElement.classList.add( 'sfco-js' );" && statements.at( -1 ) === '} )();', statements.slice( -2 ) );
+	check( 'script: it needs no library', ! /jQuery|\$\(|require\(|import /.test( script ) );
+	check( 'styles: the company fields are hidden only where the script has run', /html\.sfco-js body\.sfco \.sfco-company-field:not\(\.sfco-open\) \{\s*display: none;/.test( styles ) && ( styles.match( /sfco-company-field/g ) || [] ).length === 1 );
+	check( 'styles: the order box of WooCommerce is dissolved, so the summary and the payment take their sides', /form\.checkout > #order_review \{\s*display: contents;/.test( styles ) );
+	check( 'styles: two columns only on a wide screen', /@media \(min-width: 960px\) \{\s*body\.sfco \.sfco-main form\.checkout > \*/.test( styles ) );
+	check( 'styles: every rule is for the page of the plugin only', styles.replace( /\/\*[\s\S]*?\*\//g, '' ).split( '}' ).map( ( rule ) => rule.split( '{' )[ 0 ].trim() ).filter( ( selector ) => selector && ! selector.startsWith( '@media' ) ).every( ( selector ) => selector.split( ',' ).every( ( part ) => /^\s*(:where\(body\.sfco\)|(html\.sfco-js )?body\.sfco\b)/.test( part ) ) ) );
+	check( 'styles: the store sets the colour of the button, then the page builder, then the theme', styles.includes( '--sfco-accent-color: var(--sfco-accent, var(--bde-brand-primary-color, var(--bricks-color-primary, var(--wp--preset--color--primary, #1a1a1a))));' ) );
+	check( 'release: tests, scripts and the demo store stay out of the ZIP', /const contents = \[[^\]]*\]/.test( readFileSync( 'scripts/package.mjs', 'utf8' ) ) && ! /const contents = \[[^\]]*'(tests|playground|scripts)'/.test( readFileSync( 'scripts/package.mjs', 'utf8' ) ) );
+	check( 'languages: every translation is compiled', readdirSync( 'languages' ).filter( ( file ) => file.endsWith( '.po' ) ).every( ( file ) => existsSync( `languages/${ file.replace( /\.po$/, '.mo' ) }` ) ) );
+}
+
+try {
+	if ( ! external ) {
+		await startPlayground();
+	}
+
+	if ( ! existsSync( report ) ) {
+		throw new Error( `No report from tests/checks.php at ${ report }.` );
+	}
+
+	const fromPhp = JSON.parse( readFileSync( report, 'utf8' ) );
+
+	results.push( ...fromPhp.checks );
+	fileChecks();
+
+	if ( fromPhp.shop ) {
+		console.log( `Store: WooCommerce ${ fromPhp.shop.woocommerce }, WordPress ${ fromPhp.shop.wordpress }, PHP ${ fromPhp.shop.php }` );
+		await checkoutChecks( fromPhp.shop );
+	}
+} catch ( error ) {
+	check( 'the test run itself', false, error.stack || error.message );
+} finally {
+	server?.kill();
+}
+
+const failed = results.filter( ( result ) => ! result.pass );
+
+for ( const result of results ) {
+	console.log( ( result.pass ? 'ok      ' : 'FAILED  ' ) + result.name + ( result.detail ? `\n        ${ result.detail }` : '' ) );
+}
+
+console.log( `\n${ results.length - failed.length } of ${ results.length } checks passed.` );
+process.exit( failed.length ? 1 : 0 );
