@@ -96,10 +96,16 @@ jobs:
           php-version: ${{ matrix.php }}
           coverage: none
           extensions: mysqli
-          tools: wp-cli
           # setup-php switches the JIT compiler on. In PHP 8.1 it crashes the web server of the store while
           # WooCommerce draws the checkout. Stores do not run with it.
           ini-values: opcache.jit=off, opcache.jit_buffer_size=0
+      - name: Install WP-CLI
+        # Not through setup-php: its download of WP-CLI fails now and then, and it tries once.
+        run: |
+          curl -fsSL --retry 6 --retry-delay 5 --retry-all-errors -o /tmp/wp-cli.phar https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar
+          php /tmp/wp-cli.phar --version
+          sudo install -m 755 /tmp/wp-cli.phar /usr/local/bin/wp
+          php -i | grep -E '^opcache\.jit( |_buffer)' || true
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
