@@ -121,9 +121,15 @@ jobs:
         run: |
           mkdir -p "$PLUGIN" "$WP/wp-content/mu-plugins"
           git archive HEAD | tar -x -C "$PLUGIN"
-          cp "$PLUGIN/tests/helper.php" "$WP/wp-content/mu-plugins/sfco-test-helper.php"
+          ls "$PLUGIN"
+          # WooCommerce finishes its own installation on the first load after it was activated.
+          wp eval 'echo "WooCommerce ", WC_VERSION, "\n";' --path="$WP"
           wp plugin activate starfiniti-checkout --path="$WP"
+          wp plugin is-active starfiniti-checkout --path="$WP"
+          wp plugin list --fields=name,status,version --path="$WP"
           wp eval-file "$PLUGIN/playground/setup.php" --path="$WP"
+          cp "$PLUGIN/tests/helper.php" "$WP/wp-content/mu-plugins/sfco-test-helper.php"
+          wp eval 'echo "products ", count( wc_get_products( array( "limit" => 10 ) ) ), ", checkout ", wc_get_checkout_url(), "\n";' --path="$WP"
       - name: Run the checks
         run: wp eval-file "$PLUGIN/tests/checks.php" --path="$WP"
       - name: Start the store
