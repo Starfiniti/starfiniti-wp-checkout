@@ -87,8 +87,6 @@ jobs:
       PLUGIN: /tmp/wordpress/wp-content/plugins/starfiniti-checkout
       SFCO_TEST_URL: http://127.0.0.1:8080
       SFCO_TEST_RESULTS: /tmp/sfco-test-results.json
-      # The built-in server answers the store while the store asks itself in `wp sfco test`.
-      PHP_CLI_SERVER_WORKERS: 4
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:

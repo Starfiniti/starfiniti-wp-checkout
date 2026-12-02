@@ -44,16 +44,26 @@ final class Health {
 		$ours   = Mode::active() || ( 'preview' === $mode && ! Guard::tripped() && ! ( defined( 'SFCO_DISABLE' ) && SFCO_DISABLE ) );
 		$jar    = 'preview' === $mode ? array( Mode::COOKIE => new \WP_Http_Cookie( array( 'name' => Mode::COOKIE, 'value' => '1' ) ) ) : array();
 		$get    = static function ( string $url ) use ( &$jar ) {
-			$response = wp_remote_get(
-				$url,
-				array(
-					'timeout'     => 60,
-					'redirection' => 0,
-					'sslverify'   => false,
-					'cookies'     => array_values( $jar ),
-					'headers'     => array( 'Cache-Control' => 'no-cache' ),
-				)
-			);
+			$ask = static function () use ( $url, &$jar ) {
+				return wp_remote_get(
+					$url,
+					array(
+						'timeout'     => 60,
+						'redirection' => 0,
+						'sslverify'   => false,
+						'cookies'     => array_values( $jar ),
+						'headers'     => array( 'Cache-Control' => 'no-cache' ),
+					)
+				);
+			};
+
+			$response = $ask();
+
+			// A connection that drops says nothing about the checkout. Asked once more, a store that is up answers.
+			if ( is_wp_error( $response ) ) {
+				sleep( 2 );
+				$response = $ask();
+			}
 
 			if ( ! is_wp_error( $response ) ) {
 				foreach ( wp_remote_retrieve_cookies( $response ) as $cookie ) {

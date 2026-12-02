@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- `wp sfco test` asks once more when the connection to the store drops, before it calls the checkout unfit.
+
 ## 0.1.0
 
 - The checkout page, the "order received" page and the "pay for order" page on a page of the plugin, around the classic WooCommerce checkout.
