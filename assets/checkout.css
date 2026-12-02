@@ -749,6 +749,14 @@ body.sfco .sfco-main #payment .payment_box::before {
 	content: none;
 }
 
+/* Payment plugins group their fields in a fieldset. It draws no frame of its own. */
+body.sfco .sfco-main #payment fieldset {
+	border: 0;
+	margin: 0;
+	min-width: 0;
+	padding: 0;
+}
+
 body.sfco .sfco-main #payment .payment_box p {
 	margin: 0 0 8px;
 }

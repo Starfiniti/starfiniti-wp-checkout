@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.3
+
+- The fields of a payment plugin, such as the card field of Stripe, are drawn without the frame of their fieldset.
+
 ## 0.1.2
 
 Found on the first real store, a Breakdance store with FunnelKit Checkout switched on.
