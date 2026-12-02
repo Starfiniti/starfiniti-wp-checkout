@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.4
+
+Found on the second store.
+
+- `wp sfco status` reads the block WooCommerce wraps its checkout shortcode in as the classic checkout. It called such a page "something else".
+- A message of WooCommerce gets no frame when the focus moves to it, and a button inside a message is a small one at its end.
+
 ## 0.1.3
 
 - The fields of a payment plugin, such as the card field of Stripe, are drawn without the frame of their fieldset.

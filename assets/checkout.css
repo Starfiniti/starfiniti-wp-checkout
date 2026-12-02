@@ -476,6 +476,24 @@ body.sfco .sfco-main .woocommerce-message::before {
 	content: none;
 }
 
+/* WooCommerce moves the focus to a message so a screen reader reads it. It gets no frame for that. */
+body.sfco .sfco-main .woocommerce-error:focus,
+body.sfco .sfco-main .woocommerce-info:focus,
+body.sfco .sfco-main .woocommerce-message:focus {
+	outline: 0;
+}
+
+/* A button inside a message, such as "View cart", is a small one at its end. */
+body.sfco .sfco-main .woocommerce .woocommerce-error a.button,
+body.sfco .sfco-main .woocommerce .woocommerce-info a.button,
+body.sfco .sfco-main .woocommerce .woocommerce-message a.button {
+	float: right;
+	font-size: 14px;
+	margin: -5px 0 -5px 12px;
+	min-height: 0;
+	padding: 7px 12px;
+}
+
 body.sfco .sfco-main .woocommerce-error {
 	background: #fdf0ef;
 	border-left-color: var(--sfco-bad);

@@ -154,6 +154,12 @@ $sfco_check( 'page: without a logo the header shows the name of the store', str_
 
 $sfco_check( 'page: outside the checkout a WooCommerce template a theme replaced stays replaced', '/theme/woocommerce/checkout/form-checkout.php' === $sfco_page->own_template_of_woocommerce( '/theme/woocommerce/checkout/form-checkout.php', 'checkout/form-checkout.php' ) );
 
+// What the store falls back to.
+$sfco_own = array( \Starfiniti\Checkout\Cli::class, 'own_page' );
+$sfco_check( 'fallback: the shortcode on the checkout page of the store is read as the classic checkout', 'the classic checkout' === $sfco_own( '<!-- wp:shortcode -->[woocommerce_checkout]<!-- /wp:shortcode -->' ) );
+$sfco_check( 'fallback: so is the block WooCommerce wraps the shortcode in', 'the classic checkout' === $sfco_own( '<!-- wp:woocommerce/classic-shortcode {"shortcode":"checkout"} /-->' ) && 'the classic checkout' !== $sfco_own( '<!-- wp:woocommerce/classic-shortcode {"shortcode":"cart"} /-->' ) );
+$sfco_check( 'fallback: the checkout block and a page without a checkout are named as such', 'the checkout block' === $sfco_own( '<!-- wp:woocommerce/checkout --><div></div><!-- /wp:woocommerce/checkout -->' ) && str_starts_with( $sfco_own( '<p>Hello</p>' ), 'something else' ) );
+
 // Beside a checkout plugin and a page builder that are still switched on.
 $sfco_check( 'funnelkit: on the requests this plugin serves FunnelKit is told to leave the checkout page', true === apply_filters( 'wfacp_skip_checkout_page_detection', false ) );
 $_REQUEST['_wfacp_post_id'] = '12';
