@@ -121,11 +121,11 @@ jobs:
         run: |
           mkdir -p "$PLUGIN" "$WP/wp-content/mu-plugins"
           git archive HEAD | tar -x -C "$PLUGIN"
-          ls "$PLUGIN"
-          # WooCommerce finishes its own installation on the first load after it was activated.
-          wp eval 'echo "WooCommerce ", WC_VERSION, "\n";' --path="$WP"
-          wp plugin activate starfiniti-checkout --path="$WP" --debug 2>&1 | tail -25 || true
-          echo "activate ended with ${PIPESTATUS[0]}"
+          # A freshly activated WooCommerce sends the first admin request to its setup wizard and ends it there.
+          # WP-CLI activates plugins as an admin request, so without this the next command stops without a word.
+          wp transient delete _wc_activation_redirect --path="$WP" || true
+          wp option update woocommerce_onboarding_profile '{"skipped":true}' --format=json --path="$WP"
+          wp plugin activate starfiniti-checkout --path="$WP"
           wp plugin is-active starfiniti-checkout --path="$WP"
           wp plugin list --fields=name,status,version --path="$WP"
           wp eval-file "$PLUGIN/playground/setup.php" --path="$WP"
