@@ -46,8 +46,14 @@ $sfco_titles = array(
 		<div class="sfco-shell">
 			<h1 class="sfco-title"><?php echo esc_html( $sfco_titles[ $sfco_step ] ); ?></h1>
 			<div class="woocommerce">
-				<?php echo do_shortcode( '[woocommerce_checkout]' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Drawn by WooCommerce. ?>
+				<?php echo Page::draw(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Drawn by WooCommerce. ?>
 			</div>
+			<?php if ( 'received' === $sfco_step ) : ?>
+			<p class="sfco-next">
+				<?php // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment -- The filter of WooCommerce for its own "Return to shop" button. ?>
+				<a class="sfco-button" href="<?php echo esc_url( apply_filters( 'woocommerce_return_to_shop_redirect', wc_get_page_permalink( 'shop' ) ) ); ?>"><?php esc_html_e( 'Continue shopping', 'woocommerce' ); // phpcs:ignore WordPress.WP.I18n.TextDomainMismatch ?></a>
+			</p>
+			<?php endif; ?>
 		</div>
 	</main>
 	<footer class="sfco-footer">

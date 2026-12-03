@@ -137,6 +137,12 @@ $sfco_company->admin( $sfco_order );
 $sfco_shown = (string) ob_get_clean();
 $sfco_check( 'company: the VAT number shows on the order screen and in the e-mails', str_contains( $sfco_shown, 'SI12345678' ) && 'SI12345678' === ( $sfco_company->email( array(), true, $sfco_order )['sfco_vat']['value'] ?? '' ) );
 
+ob_start();
+$sfco_company->address( 'billing', $sfco_order );
+$sfco_company->address( 'shipping', $sfco_order );
+$sfco_shown = (string) ob_get_clean();
+$sfco_check( 'company: the buyer sees the VAT number under the billing address, not under the shipping one', 1 === substr_count( $sfco_shown, 'SI12345678' ) && str_contains( $sfco_shown, 'class="sfco-customer-vat"' ), $sfco_shown );
+
 Settings::save( array( 'vat_key' => 'billing_vat' ) );
 $sfco_check( 'company: a field named "billing_..." is saved by WooCommerce as "_billing_..."', '_billing_vat' === Company::vat_meta() );
 
@@ -152,7 +158,13 @@ $sfco_check( 'page: outside the checkout the template of the theme stays', '/the
 $sfco_check( 'page: the foot links to the terms and to the privacy policy of the store', 2 === count( Page::links() ), Page::links() );
 $sfco_check( 'page: without a logo the header shows the name of the store', str_contains( Page::logo(), esc_html( get_bloginfo( 'name' ) ) ) );
 
-$sfco_check( 'page: outside the checkout a WooCommerce template a theme replaced stays replaced', '/theme/woocommerce/checkout/form-checkout.php' === $sfco_page->own_template_of_woocommerce( '/theme/woocommerce/checkout/form-checkout.php', 'checkout/form-checkout.php' ) );
+$sfco_check( 'page: outside the checkout a WooCommerce template a theme replaced stays replaced', '/theme/woocommerce/checkout/form-checkout.php' === $sfco_page->own_template_of_woocommerce( '/theme/woocommerce/checkout/form-checkout.php', 'checkout/form-checkout.php' ) && '/theme/woocommerce/order/order-details.php' === $sfco_page->own_template_of_woocommerce( '/theme/woocommerce/order/order-details.php', 'order/order-details.php' ) );
+
+$sfco_rows = array(
+	'payment_method' => array( 'label' => 'Payment method:', 'value' => 'Cash on delivery' ),
+	'order_total'    => array( 'label' => 'Total:', 'value' => '23,80 €' ),
+);
+$sfco_check( 'page: the total and the payment method of an order are left as they are outside the page, in e-mails too', $sfco_rows === $sfco_page->mark_total( $sfco_rows ) );
 
 // What the store falls back to.
 $sfco_own = array( \Starfiniti\Checkout\Cli::class, 'own_page' );

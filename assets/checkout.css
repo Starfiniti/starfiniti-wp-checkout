@@ -5,7 +5,7 @@
  * everything it needs itself, because a store may or may not load the stylesheets of WooCommerce.
  *
  * A store sets its look with: --sfco-accent, --sfco-accent-text, --sfco-text, --sfco-muted, --sfco-line,
- * --sfco-panel, --sfco-radius.
+ * --sfco-panel, --sfco-radius, --sfco-success.
  */
 
 /* The font of the theme wins where it sets one. */
@@ -22,6 +22,7 @@ body.sfco {
 	--sfco-fill: var(--sfco-panel, #f6f6f3);
 	--sfco-round: var(--sfco-radius, 8px);
 	--sfco-bad: #b3261e;
+	--sfco-ok: var(--sfco-success, #2e7d32);
 	background: #fff;
 	color: var(--sfco-ink);
 	font-size: 16px;
@@ -494,9 +495,15 @@ body.sfco .sfco-main .woocommerce .woocommerce-message a.button {
 	padding: 7px 12px;
 }
 
-body.sfco .sfco-main .woocommerce-error {
+body.sfco .sfco-main .woocommerce-error,
+body.sfco .sfco-main .woocommerce-notice--error {
 	background: #fdf0ef;
-	border-left-color: var(--sfco-bad);
+	border: 0;
+	border-left: 4px solid var(--sfco-bad);
+	border-radius: var(--sfco-round);
+	color: var(--sfco-ink);
+	margin: 0 0 20px;
+	padding: 14px 16px;
 }
 
 body.sfco .sfco-main .woocommerce-error li {
@@ -505,7 +512,7 @@ body.sfco .sfco-main .woocommerce-error li {
 }
 
 body.sfco .sfco-main .woocommerce-message {
-	border-left-color: #2e7d32;
+	border-left-color: var(--sfco-ok);
 }
 
 body.sfco .sfco-main .woocommerce a {
@@ -661,6 +668,52 @@ body.sfco .sfco-main table.shop_table .product-quantity {
 	font-weight: 400;
 }
 
+body.sfco .sfco-main table.shop_table .product-name a {
+	font-weight: 500;
+	text-decoration: none;
+}
+
+body.sfco .sfco-main table.shop_table .product-name a:hover {
+	text-decoration: underline;
+}
+
+/* What the buyer chose for a product: size, colour and the like. */
+
+body.sfco .sfco-main dl.variation,
+body.sfco .sfco-main ul.wc-item-meta {
+	color: var(--sfco-soft);
+	column-gap: 6px;
+	display: grid;
+	font-size: 13px;
+	grid-template-columns: auto minmax(0, 1fr);
+	line-height: 1.4;
+	list-style: none;
+	margin: 4px 0 0;
+	padding: 0;
+}
+
+body.sfco .sfco-main ul.wc-item-meta li {
+	display: contents;
+}
+
+body.sfco .sfco-main dl.variation dt,
+body.sfco .sfco-main dl.variation dd,
+body.sfco .sfco-main ul.wc-item-meta .wc-item-meta-label,
+body.sfco .sfco-main dl.variation p,
+body.sfco .sfco-main ul.wc-item-meta p {
+	float: none;
+	font-weight: 400;
+	margin: 0;
+	padding: 0;
+}
+
+/* The total of an order on "order received" and "pay for order", marked by the plugin. */
+body.sfco .sfco-main table.shop_table tr:has(.sfco-order-total) th,
+body.sfco .sfco-main table.shop_table tr:has(.sfco-order-total) td {
+	font-size: 18px;
+	font-weight: 700;
+}
+
 body.sfco .sfco-main table.shop_table .includes_tax,
 body.sfco .sfco-main table.shop_table small {
 	color: var(--sfco-soft);
@@ -809,28 +862,72 @@ body.sfco .sfco-main .blockUI.blockOverlay {
 	border-radius: var(--sfco-round);
 }
 
-/* "Order received" and "Pay for order". */
+/* "Order received": the order is in, what it was, where it goes and how it is paid.
+   A check over the title, the facts of the order in a panel, the products on the left and the addresses on the
+   right. A failed payment shows no check and keeps the error of WooCommerce with its buttons. */
 
-body.sfco .sfco-main .woocommerce-order,
-body.sfco.sfco-pay .sfco-main .woocommerce {
-	max-width: 760px;
+body.sfco.sfco-received .sfco-main .sfco-shell {
+	max-width: 1040px;
 }
 
-body.sfco .sfco-main .woocommerce-thankyou-order-received,
-body.sfco .sfco-main .woocommerce-notice--success {
+body.sfco.sfco-received .sfco-main:has(.woocommerce-thankyou-order-received) .sfco-title {
+	margin-bottom: 8px;
+	text-align: center;
+}
+
+body.sfco.sfco-received .sfco-main:has(.woocommerce-thankyou-order-received) .sfco-title::before {
+	background: var(--sfco-ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 30px no-repeat;
+	border-radius: 50%;
+	content: "";
+	display: block;
+	height: 60px;
+	margin: 8px auto 20px;
+	width: 60px;
+}
+
+body.sfco .sfco-main .woocommerce-thankyou-order-received {
+	background: none;
+	border: 0;
+	color: var(--sfco-soft);
+	font-size: 18px;
+	font-weight: 400;
+	line-height: 1.5;
+	margin: 0 auto 32px;
+	max-width: 600px;
+	padding: 0;
+	text-align: center;
+}
+
+body.sfco .sfco-main .woocommerce-notice--success:not(.woocommerce-thankyou-order-received) {
 	background: var(--sfco-fill);
-	border-left: 4px solid #2e7d32;
+	border-left: 4px solid var(--sfco-ok);
 	border-radius: var(--sfco-round);
-	font-size: 17px;
-	font-weight: 600;
-	margin: 0 0 24px;
-	padding: 16px 18px;
+	margin: 0 0 20px;
+	padding: 14px 16px;
 }
+
+/* The buttons after a failed payment: pay again, my account. */
+body.sfco .sfco-main .woocommerce-thankyou-order-failed-actions {
+	background: none;
+	border: 0;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px;
+	padding: 0;
+}
+
+body.sfco .sfco-main .woocommerce .woocommerce-thankyou-order-failed-actions a.button:first-child {
+	background: var(--sfco-accent-color);
+	border-color: var(--sfco-accent-color);
+	color: var(--sfco-accent-ink);
+}
+
+/* Lists of facts: the order number, date, total and payment method; the bank account for a bank transfer. */
 
 body.sfco .sfco-main ul.order_details {
 	display: grid;
-	gap: 12px 24px;
-	grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+	gap: 16px 24px;
+	grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr));
 	list-style: none;
 	margin: 0 0 24px;
 	padding: 0;
@@ -846,7 +943,9 @@ body.sfco .sfco-main ul.order_details li {
 	color: var(--sfco-soft);
 	float: none;
 	font-size: 13px;
+	line-height: 1.4;
 	margin: 0;
+	min-width: 0;
 	padding: 0;
 	text-transform: none;
 }
@@ -855,16 +954,54 @@ body.sfco .sfco-main ul.order_details li strong {
 	color: var(--sfco-ink);
 	display: block;
 	font-size: 16px;
+	font-weight: 600;
 	line-height: 1.4;
+	margin-top: 2px;
+	overflow-wrap: anywhere;
+}
+
+body.sfco .sfco-main ul.woocommerce-order-overview {
+	background: var(--sfco-fill);
+	border-radius: 12px;
+	padding: 20px 24px;
+}
+
+/* How to pay: the instructions of the payment method and the bank account. */
+
+body.sfco .sfco-main .woocommerce-order > ul.order_details + p,
+body.sfco .sfco-main .woocommerce-order > .woocommerce-bacs-bank-details {
+	border: 1px solid var(--sfco-rule);
+	border-radius: 12px;
+	margin: 0 0 24px;
+	padding: 18px 24px;
+}
+
+body.sfco .sfco-main .woocommerce-bacs-bank-details ul.order_details {
+	margin-bottom: 0;
+}
+
+body.sfco .sfco-main .woocommerce-bacs-bank-details ul.order_details + h3 {
+	margin-top: 20px;
 }
 
 body.sfco .sfco-main .woocommerce-order h2,
 body.sfco .sfco-main .woocommerce-order-details h2,
 body.sfco .sfco-main .woocommerce-customer-details h2 {
+	color: var(--sfco-ink);
 	font-size: 20px;
 	font-weight: 700;
 	line-height: 1.3;
 	margin: 32px 0 12px;
+	padding: 0;
+}
+
+body.sfco .sfco-main .woocommerce-order .woocommerce-bacs-bank-details h2 {
+	margin-top: 0;
+}
+
+body.sfco .sfco-main .woocommerce-order .woocommerce-bacs-bank-details h3 {
+	font-size: 16px;
+	margin: 0 0 12px;
 }
 
 body.sfco .sfco-main .woocommerce-order table.shop_table,
@@ -872,29 +1009,145 @@ body.sfco.sfco-pay .sfco-main table.shop_table {
 	border-radius: 12px;
 }
 
-body.sfco .sfco-main .woocommerce-order table.shop_table thead th:first-child,
-body.sfco.sfco-pay .sfco-main table.shop_table thead th:first-child {
-	border-top-left-radius: 12px;
+body.sfco .sfco-main .woocommerce-order table.shop_table thead th,
+body.sfco.sfco-pay .sfco-main table.shop_table thead th {
+	padding-top: 16px;
 }
+
+/* The payment method is named in the panel above, so the list of the order leaves it out and ends with the total. */
+body.sfco .sfco-main .woocommerce-order:has(.woocommerce-order-overview__payment-method) .woocommerce-order-details tr:has(.sfco-order-method) {
+	display: none;
+}
+
+body.sfco .sfco-main .woocommerce-order table.shop_table tfoot tr:first-child th,
+body.sfco .sfco-main .woocommerce-order table.shop_table tfoot tr:first-child td,
+body.sfco.sfco-pay .sfco-main table.shop_table tfoot tr:first-child th,
+body.sfco.sfco-pay .sfco-main table.shop_table tfoot tr:first-child td {
+	border-top-color: var(--sfco-soft);
+}
+
+/* The addresses, each on a card. */
 
 body.sfco .sfco-main .woocommerce-customer-details address {
 	border: 1px solid var(--sfco-rule);
-	border-radius: var(--sfco-round);
+	border-radius: 12px;
+	color: var(--sfco-ink);
 	font-style: normal;
 	line-height: 1.6;
-	padding: 16px;
+	margin: 0;
+	padding: 18px 20px;
+}
+
+body.sfco .sfco-main .woocommerce-customer-details address p {
+	margin: 6px 0 0;
+	overflow-wrap: anywhere;
+	padding: 0;
+	text-indent: 0;
+}
+
+body.sfco .sfco-main .woocommerce-customer-details address p::before {
+	content: none;
 }
 
 body.sfco .sfco-main .woocommerce-customer-details .col2-set {
 	display: grid;
-	gap: 16px;
+	gap: 0 16px;
 	grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+	margin: 0;
+}
+
+body.sfco .sfco-main .woocommerce-customer-details .col2-set::before,
+body.sfco .sfco-main .woocommerce-customer-details .col2-set::after {
+	content: none;
 }
 
 body.sfco .sfco-main .woocommerce-customer-details .col2-set .col-1,
 body.sfco .sfco-main .woocommerce-customer-details .col2-set .col-2 {
 	float: none;
+	margin: 0;
+	padding: 0;
 	width: auto;
+}
+
+/* The products on the left and the addresses on the right, where there is room. */
+@media (min-width: 960px) {
+	body.sfco .sfco-main .woocommerce-order:has(> .woocommerce-customer-details) {
+		align-items: start;
+		column-gap: 40px;
+		display: grid;
+		grid-auto-flow: row dense;
+		grid-template-columns: minmax(0, 1fr) 340px;
+	}
+
+	body.sfco .sfco-main .woocommerce-order:has(> .woocommerce-customer-details) > * {
+		grid-column: 1 / -1;
+		min-width: 0;
+	}
+
+	body.sfco .sfco-main .woocommerce-order:has(> .woocommerce-customer-details) > .woocommerce-order-details {
+		grid-column: 1;
+	}
+
+	body.sfco .sfco-main .woocommerce-order:has(> .woocommerce-customer-details) > .woocommerce-customer-details {
+		grid-column: 2;
+	}
+
+	body.sfco .sfco-main .woocommerce-order:has(> .woocommerce-customer-details) .col2-set {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+/* The way back to the shop. */
+
+body.sfco .sfco-next {
+	margin: 40px 0 0;
+	text-align: center;
+}
+
+body.sfco .sfco-button {
+	background: var(--sfco-accent-color);
+	border: 1px solid var(--sfco-accent-color);
+	border-radius: var(--sfco-round);
+	color: var(--sfco-accent-ink);
+	display: inline-block;
+	font-size: 16px;
+	font-weight: 600;
+	line-height: 1.2;
+	min-height: 48px;
+	padding: 14px 28px;
+	text-decoration: none;
+}
+
+body.sfco .sfco-button:hover {
+	filter: brightness(0.92);
+}
+
+body.sfco .sfco-button:focus-visible {
+	outline: 2px solid var(--sfco-accent-color);
+	outline-offset: 2px;
+}
+
+/* "Pay for order": the payment on the left, the order on the right, as on the checkout. */
+@media (min-width: 960px) {
+	body.sfco.sfco-pay .sfco-main form#order_review {
+		display: flow-root;
+	}
+
+	body.sfco.sfco-pay .sfco-main form#order_review > * {
+		clear: left;
+		float: left;
+		width: calc(100% - 456px);
+	}
+
+	body.sfco.sfco-pay .sfco-main form#order_review > table.shop_table {
+		clear: right;
+		float: right;
+		width: 400px;
+	}
+
+	body.sfco.sfco-pay .sfco-main form#order_review > #payment {
+		margin-top: 0;
+	}
 }
 
 body.sfco .sfco-main .screen-reader-text {

@@ -310,6 +310,8 @@ async function checkoutChecks( shop ) {
 	check( 'order: a person leaves no company behind', order.company === '' && order.flag === '' && order.vat === '', order );
 	check( 'received: the "order received" page is the page of the plugin', first.received?.status === 200 && bodyClass( first.received.text ).includes( ' sfco-received ' ) && first.received.text.includes( 'woocommerce-order' ) && first.received.text.includes( String( order.id ) ), first.received?.status );
 	check( 'received: it offers no way back to a cart that is empty now', ! first.received?.text.includes( 'class="sfco-back"' ) );
+	check( 'received: it says thank you, lists the order and marks its total', /woocommerce-thankyou-order-received/.test( first.received?.text ?? '' ) && first.received.text.includes( 'woocommerce-order-overview' ) && ( first.received.text.match( /class="sfco-order-total"/g ) || [] ).length === 1 && ( first.received.text.match( /class="sfco-order-method"/g ) || [] ).length === 1 );
+	check( 'received: it leads back to the shop', /<a class="sfco-button" href="[^"]+">/.test( first.received?.text ?? '' ) );
 
 	// 4. An order by a company.
 	const missing = await buy( shop, buyer( { sfco_company_invoice: '1' } ) );
@@ -324,6 +326,7 @@ async function checkoutChecks( shop ) {
 
 	check( 'company: filled in, the order is accepted', company.answer.result === 'success', company.answer );
 	check( 'company: the order holds the company, the VAT number and the mark', second.id > order.id && second.company === 'Demo d.o.o.' && second.vat === 'SI12345678' && second.vat_meta === '_billing_vat' && second.flag === 'yes' && second.payment === 'bacs', second );
+	check( 'company: "order received" shows the company and the VAT number with the billing address', /<address>[\s\S]*Demo d\.o\.o\.[\s\S]*class="sfco-customer-vat"[^>]*>[^<]*SI12345678[\s\S]*<\/address>/.test( company.received?.text ?? '' ) );
 
 	// 5. A store that keeps the name its VAT field had.
 	await helper( 'set&vat_key=ddv' );

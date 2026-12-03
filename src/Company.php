@@ -26,6 +26,7 @@ final class Company {
 		add_action( 'woocommerce_after_checkout_validation', array( $this, 'validate' ), 10, 2 );
 		add_action( 'woocommerce_checkout_create_order', array( $this, 'save' ), 10, 2 );
 		add_action( 'woocommerce_admin_order_data_after_billing_address', array( $this, 'admin' ) );
+		add_action( 'woocommerce_order_details_after_customer_address', array( $this, 'address' ), 10, 2 );
 		add_filter( 'woocommerce_email_order_meta_fields', array( $this, 'email' ), 10, 3 );
 	}
 
@@ -160,6 +161,24 @@ final class Company {
 
 				if ( '' !== $vat ) {
 					echo '<p><strong>' . esc_html__( 'VAT number', 'starfiniti-checkout' ) . ':</strong> ' . esc_html( $vat ) . '</p>';
+				}
+			}
+		);
+	}
+
+	/**
+	 * Shows the VAT number under the billing address the buyer sees: on "order received" and in their account.
+	 *
+	 * @param mixed $type  Which address: billing or shipping.
+	 * @param mixed $order Order shown.
+	 */
+	public function address( $type, $order ): void {
+		Guard::call(
+			static function () use ( $type, $order ): void {
+				$vat = 'billing' === $type && $order instanceof \WC_Order ? (string) $order->get_meta( self::vat_meta() ) : '';
+
+				if ( '' !== $vat ) {
+					echo '<p class="sfco-customer-vat">' . esc_html__( 'VAT number', 'starfiniti-checkout' ) . ': ' . esc_html( $vat ) . '</p>';
 				}
 			}
 		);

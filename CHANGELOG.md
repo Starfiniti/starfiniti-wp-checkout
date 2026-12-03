@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.6
+
+"Order received" and "Pay for order" look as finished as the checkout.
+
+- "Order received": a check over the title, the thank-you sentence under it, the facts of the order in a panel, how to pay (cash on delivery, bank account) in a frame of its own, the products on the left and the addresses on the right, the total set apart and a button back to the shop. The payment method, named in the panel, is not repeated under the products. A failed payment shows no check and keeps its buttons.
+- The VAT number of a company order shows under the billing address the buyer sees, on "order received" and in the account.
+- "Pay for order": the payment on the left and the order on the right, as on the checkout.
+- What a buyer chose for a product (size, colour) is listed in small type under its name.
+- On the page of the plugin WooCommerce draws the order from its own templates too, where a theme replaced them.
+- A store can set the colour of success with `--sfco-success`.
+
 ## 0.1.5
 
 Found with the first order placed in a browser.
