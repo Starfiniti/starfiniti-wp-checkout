@@ -796,6 +796,7 @@ body.sfco .sfco-main #payment ul.payment_methods > li > label {
 	font-size: 16px;
 	font-weight: 600;
 	margin: 0;
+	padding: 0;
 	vertical-align: middle;
 }
 

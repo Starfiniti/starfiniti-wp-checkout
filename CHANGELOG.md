@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.7
+
+- The name of a payment method sits beside its round button, also where a theme pads the label for a button of its own.
+
 ## 0.1.6
 
 "Order received" and "Pay for order" look as finished as the checkout.
