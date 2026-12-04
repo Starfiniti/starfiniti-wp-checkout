@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.8
+
+Found on the first live store, in preview.
+
+- The order on the checkout and on "order received" gives the name of a product the room its amount does not need, and the shipping methods take the whole width under their heading. As a table the two columns shared the width half and half.
+- What a buyer chose for a product is listed one choice a line, the name of the choice and then the choice, also when either is long.
+- A logo in SVG without a width of its own is drawn: the logo has a set height of 44 pixels.
+
 ## 0.1.7
 
 - The name of a payment method sits beside its round button, also where a theme pads the label for a button of its own.
