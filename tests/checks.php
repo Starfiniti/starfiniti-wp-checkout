@@ -13,7 +13,9 @@ use Starfiniti\Checkout\Guard;
 use Starfiniti\Checkout\Mode;
 use Starfiniti\Checkout\Page;
 use Starfiniti\Checkout\Plugin;
+use Starfiniti\Checkout\QrCode;
 use Starfiniti\Checkout\Settings;
+use Starfiniti\Checkout\Upn;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -186,6 +188,41 @@ Settings::save( array( 'mode' => 'on' ) );
 
 $sfco_check( 'breakdance: the page builder is told to keep the page of this plugin', false === apply_filters( 'breakdance_should_override_template', true, Page::file() ) && false === apply_filters( 'oxygen_should_override_template', true, Page::file() ) );
 $sfco_check( 'breakdance: every other page stays its business', true === apply_filters( 'breakdance_should_override_template', true, '/theme/page.php' ) );
+
+// UPN QR: the record of the Slovenian standard, only for a store with a Slovenian account.
+$sfco_accounts = get_option( 'woocommerce_bacs_accounts' );
+update_option( 'woocommerce_bacs_accounts', array( array( 'account_name' => 'Checkout Demo d.o.o.', 'iban' => 'SI56 0203 6025 3863 406' ) ) );
+$sfco_order = new WC_Order();
+$sfco_order->set_billing_first_name( 'Živa' );
+$sfco_order->set_billing_last_name( 'Čižmek' );
+$sfco_order->set_billing_address_1( 'Šmartinska cesta 5 – zadaj' );
+$sfco_order->set_billing_postcode( '3310' );
+$sfco_order->set_billing_city( 'Žalec' );
+$sfco_order->set_total( 1234.5 );
+$sfco_upn    = Upn::text( $sfco_order );
+$sfco_fields = explode( "\n", $sfco_upn );
+$sfco_words  = explode( "\n", (string) mb_convert_encoding( $sfco_upn, 'UTF-8', 'ISO-8859-2' ) );
+$sfco_check( 'upn: twenty fields, each ending in LF, the twentieth the sum of the lengths of the others with their LF', 21 === count( $sfco_fields ) && '' === $sfco_fields[20] && 'UPNQR' === $sfco_fields[0] && 3 === strlen( $sfco_fields[19] ) && strlen( implode( "\n", array_slice( $sfco_fields, 0, 19 ) ) . "\n" ) === (int) $sfco_fields[19], $sfco_words );
+$sfco_check( 'upn: the amount in cents with leading zeros, the account without spaces, the reference in the model SI00', '00000123450' === $sfco_fields[8] && 'OTHR' === $sfco_fields[11] && 'SI56020360253863406' === $sfco_fields[14] && 'SI00' . $sfco_order->get_order_number() === $sfco_fields[15] && 'Checkout Demo d.o.o.' === $sfco_fields[16], $sfco_words );
+$sfco_check( 'upn: the text is in ISO 8859-2, a letter it lacks becomes a question mark', 'Živa Čižmek' === $sfco_words[5] && 11 === strlen( $sfco_fields[5] ) && 'Šmartinska cesta 5 ? zadaj' === $sfco_words[6] && '3310 Žalec' === $sfco_words[7], $sfco_words );
+$sfco_order->set_billing_company( str_repeat( 'Podjetje ', 5 ) );
+$sfco_fields = explode( "\n", Upn::text( $sfco_order ) );
+$sfco_check( 'upn: a company pays as the company, cut to the length the standard allows', 33 === strlen( $sfco_fields[5] ) && str_starts_with( $sfco_fields[5], 'Podjetje Podjetje' ), $sfco_fields[5] );
+update_option( 'woocommerce_bacs_accounts', array( array( 'account_name' => 'Demo', 'iban' => 'HR1210010051863000160' ) ) );
+$sfco_check( 'upn: a store without a Slovenian account gets no code', '' === Upn::text( $sfco_order ) );
+$sfco_size = count( QrCode::matrix( str_repeat( 'a', 411 ), 4, 15 ) );
+try {
+	QrCode::matrix( str_repeat( 'a', 412 ), 4, 15 );
+	$sfco_more = true;
+} catch ( LengthException $sfco_error ) {
+	$sfco_more = false;
+}
+$sfco_check( 'upn: the longest record the standard allows fits version 15, one character more does not', 77 === $sfco_size && ! $sfco_more, $sfco_size );
+if ( false === $sfco_accounts ) {
+	delete_option( 'woocommerce_bacs_accounts' );
+} else {
+	update_option( 'woocommerce_bacs_accounts', $sfco_accounts );
+}
 
 // Nothing of WooCommerce is copied or replaced.
 $sfco_files = array();

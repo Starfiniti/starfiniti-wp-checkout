@@ -1,6 +1,6 @@
 {
   "name": "starfiniti-checkout",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "private": true,
   "description": "A one-step checkout page on top of the classic WooCommerce checkout.",
   "license": "GPL-3.0-or-later",
@@ -16,6 +16,7 @@
     "i18n": "node scripts/make-mo.mjs"
   },
   "devDependencies": {
-    "@wp-playground/cli": "^3.1.64"
+    "@wp-playground/cli": "^3.1.64",
+    "jsqr": "^1.4.0"
   }
 }

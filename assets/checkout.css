@@ -1795,6 +1795,41 @@ body.sfco .sfco-main .woocommerce-order .woocommerce-bacs-bank-details h3 {
 	margin: 0 0 12px;
 }
 
+/* Pay with the banking app: the UPN QR under the bank account. */
+
+body.sfco .sfco-main .woocommerce-order > .sfco-upn {
+	align-items: center;
+	border: 1px solid var(--sfco-rule);
+	border-radius: 12px;
+	display: flex;
+	gap: 20px;
+	margin: 0 0 24px;
+	padding: 18px 24px;
+}
+
+body.sfco .sfco-main .sfco-upn-code {
+	display: block;
+	flex: 0 0 auto;
+	height: 170px;
+	width: 170px;
+}
+
+body.sfco .sfco-main .woocommerce-order .sfco-upn h2 {
+	font-size: 16px;
+	margin: 0 0 6px;
+}
+
+body.sfco .sfco-main .sfco-upn p {
+	margin: 0;
+}
+
+@media (max-width: 480px) {
+	body.sfco .sfco-main .woocommerce-order > .sfco-upn {
+		flex-direction: column;
+		text-align: center;
+	}
+}
+
 body.sfco .sfco-main .woocommerce-order table.shop_table,
 body.sfco.sfco-pay .sfco-main table.shop_table {
 	border-radius: 12px;

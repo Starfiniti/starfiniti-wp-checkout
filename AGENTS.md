@@ -33,7 +33,8 @@ A change that cannot keep these rules does not go in.
 3. `Layout` orders the form in three numbered steps: "Contact" over the e-mail address (priority 4), the delivery step right after it (a row of the billing fields with `data-priority` 5, so the address script of WooCommerce keeps it in place), and "Payment": the payment leaves the order box through the WooCommerce actions and follows it in the form. `Delivery` prints the delivery step and the free-delivery bar. `Summary` adds the heading of the summary, a picture and the saving to each product (only while WooCommerce draws the summary on this page) and the coupon field.
 4. `assets/checkout.css` lays the markup out: one column on a narrow screen with the summary first and folded; from 1000 pixels the form on the left half, the summary on a panel over the right half, sticky. It styles everything itself, because a store may or may not load the stylesheets of WooCommerce. Every rule starts with `body.sfco`.
 5. `Company` adds "Invoice to a company": a checkbox, the company name and the VAT number. The server asks for the two fields only when the checkbox is ticked. A store keeps the name its VAT field had before, so invoices and e-mails find the number in the order.
-6. `Health` buys as a visitor up to the last step: product into the cart, checkout page opened and read, form never sent. `wp sfco test` runs it.
+6. `Upn` prints a UPN QR on "order received" of an order paid by bank transfer that waits for the payment, under the bank account WooCommerce shows (`woocommerce_thankyou_bacs`). The record follows the technical standard UPN QR of the Bank Association of Slovenia: twenty fields ending in LF, ISO 8859-2 under ECI 4, version 15, level M. `QrCode` draws it as SVG on the server (a port of the generator of Project Nayuki, MIT). Only a store with a Slovenian account (`SI56`) gets one; a Croatian store would need the HUB3 code instead.
+7. `Health` buys as a visitor up to the last step: product into the cart, checkout page opened and read, form never sent. `wp sfco test` runs it.
 
 ## Beside what a store already has
 
@@ -53,7 +54,7 @@ Found on the first real store, not guessed. Each of these has a stand-in in `tes
 
 - `starfiniti-checkout.php` loads the classes and starts `Plugin` once WooCommerce is there.
 - `src/Settings.php` reads and writes the one option, `sfco_settings`. Every way of changing settings goes through `Settings::save()`: `src/Admin/SettingsPage.php` (WooCommerce > Starfiniti Checkout) and `src/Cli.php` (`wp sfco`).
-- `src/Mode.php`, `src/Page.php`, `src/Layout.php`, `src/Delivery.php`, `src/Summary.php`, `src/Company.php`, `src/Guard.php`, `src/Health.php` as described above.
+- `src/Mode.php`, `src/Page.php`, `src/Layout.php`, `src/Delivery.php`, `src/Summary.php`, `src/Company.php`, `src/Upn.php`, `src/QrCode.php`, `src/Guard.php`, `src/Health.php` as described above.
 - `src/LiteSpeed.php` keeps the stylesheet and the script out of the CSS and JS optimization of LiteSpeed Cache.
 - `src/FunnelKit.php` and `src/Breakdance.php` hold what the plugin tells those two, through their own filters. Neither is required.
 - `src/Updater.php` offers new GitHub releases to WordPress and checks each package against its published SHA-256 checksum before it is installed.

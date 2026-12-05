@@ -86,6 +86,20 @@ update_option(
 		'instructions' => 'Make your payment directly into our bank account.',
 	)
 );
+// The sample account of the technical standard UPN QR.
+update_option(
+	'woocommerce_bacs_accounts',
+	array(
+		array(
+			'account_name'   => 'Checkout Demo d.o.o.',
+			'account_number' => '',
+			'bank_name'      => 'Demo banka',
+			'sort_code'      => '',
+			'iban'           => 'SI56 0203 6025 3863 406',
+			'bic'            => '',
+		),
+	)
+);
 
 if ( ! WC_Shipping_Zones::get_zones() ) {
 	$sfco_zone = new WC_Shipping_Zone();

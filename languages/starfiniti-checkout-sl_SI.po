@@ -133,3 +133,16 @@ msgstr "Prihranite %s %%"
 
 msgid "Free delivery is available for this order."
 msgstr "Brezplačna dostava je na voljo za to naročilo."
+
+msgid "UPN QR code"
+msgstr "Koda UPN QR"
+
+msgid "Pay with your banking app"
+msgstr "Plačajte z mobilno banko"
+
+msgid "Scan the code in the app of your bank. The account, the amount and the reference fill in by themselves."
+msgstr "Kodo skenirajte v aplikaciji svoje banke. Račun, znesek in referenca se izpolnijo sami."
+
+#, php-format
+msgid "Payment for order %s"
+msgstr "Plačilo naročila %s"

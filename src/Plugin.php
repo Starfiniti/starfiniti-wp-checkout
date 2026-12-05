@@ -45,6 +45,7 @@ final class Plugin {
 		( new Delivery() )->register();
 		( new Summary() )->register();
 		( new Company() )->register();
+		( new Upn() )->register();
 		( new LiteSpeed() )->register();
 		( new FunnelKit() )->register();
 		( new Breakdance() )->register();

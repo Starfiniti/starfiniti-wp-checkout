@@ -69,7 +69,13 @@ final class Company {
 				$company['required']     = false;
 				$company['priority']     = 121;
 				$company['class']        = array_values( array_unique( array_merge( array( 'form-row-wide' ), array_diff( (array) ( $company['class'] ?? array() ), array( 'form-row-first', 'form-row-last' ) ), array( 'sfco-company-field', 'sfco-company-row', 'sfco-company-required' ) ) ) );
-				$company['autocomplete'] = 'organization';
+				// The browser fills the company name in from the same address as the name of the buyer only when the field
+				// carries the section WooCommerce gives the other billing fields ("section-billing billing organization").
+				$first = (string) ( $billing['billing_first_name']['autocomplete'] ?? '' );
+
+				if ( false === strpos( (string) ( $company['autocomplete'] ?? '' ), 'organization' ) || false === strpos( (string) $company['autocomplete'], 'billing' ) ) {
+					$company['autocomplete'] = 'given-name' === substr( $first, -10 ) ? substr( $first, 0, -10 ) . 'organization' : 'organization';
+				}
 
 				$billing['billing_company'] = $company;
 

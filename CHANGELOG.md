@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.3
+
+- "Order received" of an order paid by bank transfer shows a UPN QR under the bank account, while the order waits for the payment. The bank app of the buyer reads the account, the amount, the reference (SI00 and the number of the order) and the purpose from it. The code follows the technical standard UPN QR of the Bank Association of Slovenia (version 15, level M, ISO 8859-2 under ECI 4) and is drawn on the server as SVG, without a library or a service outside. Only a store with a Slovenian account gets one.
+- The company name keeps the place WooCommerce gives it among the billing fields for the browser ("section-billing billing organization"), so autofill fills it in from the same address as the name of the buyer. It had been set apart as "organization".
+- Checks: the fields of the buyer carry what the browser fills them in by, the company name in the same section as the name; the record of the UPN QR field by field; the code on "order received" read back the way a bank app reads it.
+
 ## 0.2.2
 
 What broke another checkout of ours, kept out of this one: a required field the buyer could not see, and an error that did not say which field.

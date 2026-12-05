@@ -15,6 +15,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { request as httpRequest } from 'node:http';
 import { request as httpsRequest } from 'node:https';
 import { resolve } from 'node:path';
+import jsQR from 'jsqr';
 
 const external = process.env.SFCO_TEST_URL?.replace( /\/$/, '' );
 const port = Number( process.env.SFCO_TEST_PORT || 9421 );
@@ -152,6 +153,32 @@ const bodyClass = ( html ) => ` ${ html.match( /<body[^>]*class="([^"]*)"/ )?.[ 
 const ours = ( html ) => bodyClass( html ).includes( ' sfco ' );
 const nonce = ( html ) => html.match( /name="woocommerce-process-checkout-nonce" value="([^"]+)"/ )?.[ 1 ] ?? '';
 const helper = async ( query ) => JSON.parse( ( await visitor().get( `/?sfco_test=${ query }` ) ).text );
+
+// Draws the UPN QR of a page as pixels and reads it the way a bank app would.
+function upnRecord( html ) {
+	const svg = html.match( /<svg class="sfco-upn-code"[^>]*viewBox="0 0 (\d+) \1"[\s\S]*?<path fill="#000" d="([^"]*)"/ );
+
+	if ( ! svg ) {
+		return { found: false };
+	}
+
+	const scale = 4;
+	const width = Number( svg[ 1 ] ) * scale;
+	const pixels = new Uint8ClampedArray( width * width * 4 ).fill( 255 );
+
+	for ( const [ , x, y, run ] of svg[ 2 ].matchAll( /M(\d+) (\d+)h(\d+)/g ) ) {
+		for ( let dy = 0; dy < scale; dy++ ) {
+			for ( let dx = 0; dx < Number( run ) * scale; dx++ ) {
+				const i = ( ( Number( y ) * scale + dy ) * width + Number( x ) * scale + dx ) * 4;
+				pixels[ i ] = pixels[ i + 1 ] = pixels[ i + 2 ] = 0;
+			}
+		}
+	}
+
+	const code = jsQR( pixels, width, width );
+
+	return code ? { found: true, version: code.version, eci: code.chunks.find( ( chunk ) => chunk.type === 'eci' )?.assignmentNumber, fields: new TextDecoder( 'iso-8859-2' ).decode( Uint8Array.from( code.binaryData ) ).split( '\n' ) } : { found: true, decoded: false };
+}
 
 const buyer = ( extra = {} ) => ( {
 	billing_first_name: 'Živa',
@@ -340,6 +367,13 @@ async function checkoutChecks( shop ) {
 	check( 'company: the order holds the company, the VAT number and the mark', second.id > order.id && second.company === 'Demo d.o.o.' && second.vat === 'SI12345678' && second.vat_meta === '_billing_vat' && second.flag === 'yes' && second.payment === 'bacs', second );
 	check( 'company: "order received" shows the company and the VAT number with the billing address', /<address>[\s\S]*Demo d\.o\.o\.[\s\S]*class="sfco-customer-vat"[^>]*>[^<]*SI12345678[\s\S]*<\/address>/.test( company.received?.text ?? '' ) );
 
+	const upn = upnRecord( company.received?.text ?? '' );
+	const cents = String( Math.round( Number( second.total ) * 100 ) ).padStart( 11, '0' );
+
+	check( 'upn: "order received" of a bank transfer shows a UPN QR, version 15 under ECI 4, that a reader decodes', upn.version === 15 && upn.eci === 4, { ...upn, fields: undefined } );
+	check( 'upn: the code holds the account of the store, the amount, the reference and the company of the order', upn.fields?.[ 0 ] === 'UPNQR' && upn.fields[ 5 ] === 'Demo d.o.o.' && upn.fields[ 6 ] === 'Šmartinska cesta 5' && upn.fields[ 7 ] === '3310 Žalec' && upn.fields[ 8 ] === cents && upn.fields[ 11 ] === 'OTHR' && upn.fields[ 12 ] === `Payment for order ${ second.id }` && upn.fields[ 14 ] === 'SI56020360253863406' && upn.fields[ 15 ] === `SI00${ second.id }` && upn.fields[ 16 ] === 'Checkout Demo d.o.o.' && upn.fields[ 17 ] === 'Testna ulica 1' && upn.fields[ 18 ] === '3000 Celje' && upn.fields.length === 21, upn.fields );
+	check( 'upn: an order paid on delivery gets no code', ! ( first.received?.text ?? '' ).includes( 'sfco-upn' ) );
+
 	// 5. A store that keeps the name its VAT field had.
 	await helper( 'set&vat_key=ddv' );
 	const renamed = await buy( shop, buyer( { sfco_company_invoice: '1', billing_company: 'Demo d.o.o.', ddv: 'SI87654321' } ) );
@@ -367,6 +401,11 @@ async function checkoutChecks( shop ) {
 	const asked = [ ...html.matchAll( /<p class="form-row ([^"]*)" id="(\w+)_field"/g ) ].filter( ( [ , classes ] ) => ` ${ classes } `.includes( ' validate-required ' ) );
 
 	check( 'fields: no field WooCommerce asks for is one the plugin hides', asked.length >= 6 && asked.every( ( [ , classes ] ) => ! classes.includes( 'sfco-company-field' ) ), asked.map( ( found ) => found[ 2 ] ) );
+
+	const autofill = ( name ) => html.match( new RegExp( `<(?:input|select)[^>]*name="${ name }"[^>]*>` ) )?.[ 0 ].match( /autocomplete="([^"]*)"/ )?.[ 1 ] ?? '';
+	const given = autofill( 'billing_first_name' );
+
+	check( 'fields: the browser can fill in the buyer, the company name from the same address', given.endsWith( 'given-name' ) && autofill( 'billing_email' ).split( ' ' ).includes( 'email' ) && autofill( 'billing_phone' ).split( ' ' ).includes( 'tel' ) && autofill( 'billing_company' ) === given.replace( /given-name$/, 'organization' ), { given, company: autofill( 'billing_company' ) } );
 
 	const counted = ( await helper( 'order' ) ).count;
 	const blank = await buy( shop, buyer( { billing_address_1: '', billing_postcode: '' } ) );
