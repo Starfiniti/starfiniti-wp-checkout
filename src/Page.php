@@ -85,6 +85,14 @@ final class Page {
 		return Mode::active() && function_exists( 'is_checkout' ) && is_checkout() && ! FunnelKit::owns_request();
 	}
 
+	/**
+	 * True on the checkout form of this plugin and on the requests the form sends while it is filled in. False on
+	 * "order received" and "pay for order".
+	 */
+	public static function form(): bool {
+		return self::applies() && 'form' === self::step();
+	}
+
 	public static function file(): string {
 		return SFCO_PLUGIN_DIR . 'templates/checkout.php';
 	}

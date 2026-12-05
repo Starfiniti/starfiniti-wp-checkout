@@ -1,6 +1,7 @@
 <?php
 /**
- * The page of the checkout: a header with the logo, the classic WooCommerce checkout, a foot with the terms.
+ * The page of the checkout: a header with the logo, the classic WooCommerce checkout, a foot with the terms. On the
+ * form the header and the foot keep to the side of the form, and the order summary has the other half of the page.
  *
  * WooCommerce draws everything inside the shortcode: the form, the "order received" page and the "pay for order"
  * page. The scripts of WooCommerce and of the payment plugins load through wp_head() and wp_footer() as on any page.
@@ -8,6 +9,7 @@
  * @package StarfinitiCheckout
  */
 
+use Starfiniti\Checkout\Layout;
 use Starfiniti\Checkout\Page;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -33,18 +35,21 @@ $sfco_titles = array(
 </head>
 <body <?php body_class(); ?>>
 <?php wp_body_open(); ?>
-<div class="sfco-page">
+<div class="sfco-page sfco-page--<?php echo esc_attr( $sfco_step ); ?>">
 	<header class="sfco-header">
 		<div class="sfco-shell sfco-header__row">
-			<a class="sfco-logo" href="<?php echo esc_url( home_url( '/' ) ); ?>"><?php echo Page::logo(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in Page::logo(). ?></a>
 			<?php if ( 'form' === $sfco_step ) : ?>
-			<a class="sfco-back" href="<?php echo esc_url( wc_get_cart_url() ); ?>"><?php esc_html_e( 'Back to cart', 'starfiniti-checkout' ); ?></a>
+			<a class="sfco-back" href="<?php echo esc_url( wc_get_cart_url() ); ?>"><?php echo Layout::icon( 'back' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- A fixed SVG. ?><span><?php esc_html_e( 'Back to cart', 'starfiniti-checkout' ); ?></span></a>
+			<?php endif; ?>
+			<a class="sfco-logo" href="<?php echo esc_url( home_url( '/' ) ); ?>"><?php echo Page::logo(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in Page::logo(). ?></a>
+			<?php if ( 'form' === $sfco_step && is_ssl() ) : ?>
+			<span class="sfco-secure"><?php echo Layout::icon( 'lock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- A fixed SVG. ?><span><?php esc_html_e( 'Secure checkout', 'starfiniti-checkout' ); ?></span></span>
 			<?php endif; ?>
 		</div>
 	</header>
 	<main class="sfco-main">
 		<div class="sfco-shell">
-			<h1 class="sfco-title"><?php echo esc_html( $sfco_titles[ $sfco_step ] ); ?></h1>
+			<h1 class="sfco-title<?php echo 'form' === $sfco_step ? ' screen-reader-text' : ''; ?>"><?php echo esc_html( $sfco_titles[ $sfco_step ] ); ?></h1>
 			<div class="woocommerce">
 				<?php echo Page::draw(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Drawn by WooCommerce. ?>
 			</div>

@@ -3,7 +3,7 @@
  * Plugin Name:       Starfiniti Checkout for WooCommerce
  * Plugin URI:        https://starfiniti.com/
  * Description:       A one-step checkout page on top of the classic WooCommerce checkout. Switch it off and the store sells through its own checkout page.
- * Version:           0.1.8
+ * Version:           0.2.0
  * Update URI:        https://github.com/Starfiniti/starfiniti-wp-checkout
  * Requires at least: 6.6
  * Requires PHP:      8.1
@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'SFCO_VERSION', '0.1.8' );
+define( 'SFCO_VERSION', '0.2.0' );
 define( 'SFCO_PLUGIN_FILE', __FILE__ );
 define( 'SFCO_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'SFCO_PLUGIN_URL', plugin_dir_url( __FILE__ ) );

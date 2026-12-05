@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.0
+
+A new look for the checkout form, after the first live store found the old one too plain.
+
+- Three numbered steps: contact (the e-mail address first), delivery and payment. The payment follows the details of the buyer, with the button at the end.
+- Delivery is a step of its own: each way of delivery a tile with its price, the picked one marked, and a bar with how much is left to free delivery where the store offers it from an amount on. The radio buttons are the ones WooCommerce prints, so its script refreshes the order and the form sends the choice as before. The summary keeps one row with the price.
+- The order on a panel over the right half of the page, in view while the form scrolls: a picture of each product with its quantity, the saving and the old price where the price is lowered, a coupon field, the lines and the total.
+- On a phone the order is folded into a bar with the total at the top of the form.
+- The header: the way back to the cart, the logo in the middle, "Secure checkout" on pages served over HTTPS.
+- The payment methods are one list, the picked one tinted.
+- On Breakdance stores the page loads the fonts of the store, from the address Breakdance uses everywhere else.
+- LiteSpeed Cache leaves the page as it is. Its delayed JavaScript left the form half drawn until the first move of the mouse.
+
 ## 0.1.8
 
 Found on the first live store, in preview.

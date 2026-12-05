@@ -21,3 +21,49 @@ msgstr "Firmenname"
 msgid "VAT number"
 msgstr "USt-IdNr."
 
+msgid "Contact"
+msgstr "Kontakt"
+
+msgid "Delivery"
+msgstr "Lieferung"
+
+msgid "Payment"
+msgstr "Zahlung"
+
+msgid "Secure checkout"
+msgstr "Sicherer Kauf"
+
+msgid "Secure, encrypted connection"
+msgstr "Sichere, verschlüsselte Verbindung"
+
+msgid "Free"
+msgstr "Kostenlos"
+
+msgid "Enter your address"
+msgstr "Adresse eingeben"
+
+msgid "Delivery is free."
+msgstr "Die Lieferung ist kostenlos."
+
+#, php-format
+msgid "%s more for free delivery."
+msgstr "Noch %s bis zur kostenlosen Lieferung."
+
+msgid "Order summary"
+msgstr "Bestellübersicht"
+
+msgid "Show order summary"
+msgstr "Bestellübersicht anzeigen"
+
+msgid "Hide order summary"
+msgstr "Bestellübersicht ausblenden"
+
+msgid "Edit cart"
+msgstr "Warenkorb bearbeiten"
+
+#, php-format
+msgid "Save %s%%"
+msgstr "Sie sparen %s %%"
+
+msgid "Free delivery is available for this order."
+msgstr "Für diese Bestellung ist die Lieferung kostenlos möglich."

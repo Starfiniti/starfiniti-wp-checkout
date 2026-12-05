@@ -195,9 +195,9 @@ foreach ( new RecursiveIteratorIterator( new RecursiveDirectoryIterator( SFCO_PL
 $sfco_files[] = SFCO_PLUGIN_DIR . 'templates/checkout.php';
 $sfco_source  = implode( "\n", array_map( 'file_get_contents', $sfco_files ) );
 
-$sfco_check( 'rules: the plugin ships one template, its own page', array( 'checkout.php' ) === array_values( array_diff( (array) scandir( SFCO_PLUGIN_DIR . 'templates' ), array( '.', '..' ) ) ) );
+$sfco_check( 'rules: the plugin ships two templates, its own page and the delivery row of the summary', array( 'checkout.php', 'shipping-total.php' ) === array_values( array_diff( (array) scandir( SFCO_PLUGIN_DIR . 'templates' ), array( '.', '..' ) ) ) );
 $sfco_check( 'rules: no WooCommerce template is replaced and the checkout block is not touched', ! preg_match( '/woocommerce_locate_template|wc_get_template_part|woocommerce_template_path|registerCheckoutFilters|wc-blocks|woocommerce_blocks_|render_block/', $sfco_source ) );
-$sfco_check( 'rules: the only WooCommerce template the plugin ever points to is the one WooCommerce ships', 1 === substr_count( $sfco_source, "'wc_get_template'" ) && 1 === substr_count( $sfco_source, "WC()->plugin_path() . '/templates/'" ) );
+$sfco_check( 'rules: the plugin points WooCommerce to the templates WooCommerce ships, and only the delivery row of the summary to its own', 2 === substr_count( $sfco_source, "'wc_get_template'" ) && 1 === substr_count( $sfco_source, "WC()->plugin_path() . '/templates/'" ) && 1 === substr_count( $sfco_source, "'cart/cart-shipping.php' !== \$name" ) );
 $sfco_check( 'rules: the form is the classic checkout of WooCommerce', 1 === substr_count( $sfco_source, "do_shortcode( '[woocommerce_checkout]' )" ) );
 $sfco_check( 'rules: every hook of the plugin runs through the guard', substr_count( $sfco_source, 'Guard::call(' ) >= 8 );
 

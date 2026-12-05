@@ -2,11 +2,11 @@
 
 A one-step checkout page on top of the classic WooCommerce checkout.
 
-The form, its fields, the order summary and the payment methods are drawn by WooCommerce itself. The plugin puts them on a page of its own and lays them out: what the buyer fills in and pays with on the left, the order on the right, one column on a phone.
+The form, its fields, the order summary and the payment methods are drawn by WooCommerce itself. The plugin puts them on a page of its own and lays them out: the form on the left in three numbered steps (contact, delivery, payment), the order on a panel on the right half of the page. On a phone one column, the order folded into a bar with the total.
 
 ## Why it does not break
 
-- It builds on the classic WooCommerce checkout and its documented hooks. No WooCommerce template is copied, no WooCommerce markup is rewritten, the checkout block is never touched.
+- It builds on the classic WooCommerce checkout and its documented hooks. No WooCommerce template is copied, the checkout block is never touched. The only part it draws itself is the delivery step: the ways of delivery as tiles, with the radio buttons WooCommerce prints, and one row for the delivery in the summary.
 - The checkout works without the JavaScript of the plugin.
 - Switched off, the store sells through its own checkout page. The plugin also stands aside on its own after three caught errors within an hour.
 - No license and no account.
@@ -15,6 +15,8 @@ The form, its fields, the order summary and the payment methods are drawn by Woo
 ## What is in it
 
 - The checkout page, the "order received" page and the "pay for order" page with the logo of the store, a link back to the cart and links to the terms and the privacy policy.
+- Delivery as a step of its own: each way of delivery a tile with its price, and how much is left to free delivery where the store offers it from an amount on.
+- The order summary with a picture of each product, the saving on a lowered price and a coupon field.
 - "Invoice to a company": a checkbox that opens the company name and the VAT number. Both are required only when it is ticked.
 - Three modes: off, preview for one browser, on for everyone.
 - Works beside FunnelKit Checkout and on Breakdance stores: a store previews this checkout while its old one keeps serving everybody else.

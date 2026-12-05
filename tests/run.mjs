@@ -276,6 +276,16 @@ async function checkoutChecks( shop ) {
 	check( 'company: the checkbox, the company name and the VAT number are in the form', html.includes( 'name="sfco_company_invoice"' ) && html.includes( 'name="billing_company"' ) && html.includes( 'name="billing_vat"' ) );
 	check( 'company: both fields are marked for the script', ( html.match( /class="[^"]*sfco-company-field[^"]*"/g ) || [] ).length === 2 );
 
+	const at = ( text ) => html.indexOf( text );
+
+	check( 'steps: contact, delivery and payment, in this order', at( 'sfco-step--contact' ) > 0 && at( 'sfco-step--contact' ) < at( 'sfco-step--delivery' ) && at( 'sfco-step--delivery' ) < at( 'sfco-step--payment' ) );
+	check( 'steps: the e-mail address comes first, the delivery before the name', at( 'id="billing_email"' ) > 0 && at( 'id="billing_email"' ) < at( 'class="form-row sfco-delivery"' ) && at( 'class="form-row sfco-delivery"' ) < at( 'id="billing_first_name"' ) );
+	check( 'steps: the payment follows the summary inside the form', at( 'id="order_review"' ) < at( 'id="payment"' ) && at( 'id="payment"' ) < html.indexOf( '</form>', at( 'name="checkout"' ) ) );
+	check( 'delivery: the way of delivery is offered once, in the delivery step, as WooCommerce names it', ( html.match( /name="shipping_method\[0\]"/g ) || [] ).length === 1 && /class="form-row sfco-delivery"[^>]*>(?:(?!<\/form>)[\s\S])*?<input type="radio" name="shipping_method\[0\]" data-index="0" id="shipping_method_0_flat_rate\d+" value="flat_rate:\d+" class="shipping_method" checked="checked"/.test( html ) );
+	check( 'delivery: the summary keeps one row with the price', ( html.match( /sfco-shipping-total/g ) || [] ).length === 1 );
+	check( 'delivery: it says how much is left to free delivery', /class="sfco-free"[\s\S]*?20\.10/.test( html ) );
+	check( 'summary: a picture with the quantity for each product, and a coupon field', html.includes( 'class="sfco-thumb"' ) && html.includes( 'class="sfco-thumb__quantity"' ) && html.includes( 'id="sfco-coupon-code"' ) );
+
 	// 2. What the script of WooCommerce asks for while the form is filled in.
 	const filling = visitor();
 
@@ -299,6 +309,7 @@ async function checkoutChecks( shop ) {
 
 	check( 'refresh: WooCommerce sends the summary and the payment as the two parts its script swaps', Object.keys( fragments ).includes( '.woocommerce-checkout-review-order-table' ) && Object.keys( fragments ).includes( '.woocommerce-checkout-payment' ), refresh.text.slice( 0, 300 ) );
 	check( 'refresh: the payment the buyer picked stays picked', /id="payment_method_bacs"[^>]*checked/.test( fragments[ '.woocommerce-checkout-payment' ] || '' ) );
+	check( 'refresh: the delivery step comes with it, the way of delivery picked, and the summary keeps its row', /name="shipping_method\[0\]"[^>]*checked/.test( fragments[ '.sfco-delivery' ] || '' ) && ( fragments[ '.woocommerce-checkout-review-order-table' ] || '' ).includes( 'sfco-shipping-total' ) && ! ( fragments[ '.woocommerce-checkout-review-order-table' ] || '' ).includes( 'name="shipping_method' ) );
 
 	// 3. An order by a person, without JavaScript.
 	check( 'order: the form is accepted', first.answer.result === 'success' && /order-received/.test( first.answer.redirect ), first.answer );
@@ -346,7 +357,8 @@ async function checkoutChecks( shop ) {
 	// 6. A larger cart: free delivery is offered, as the store set it.
 	const large = await buy( shop, buyer(), { product: shop.large } );
 
-	check( 'delivery: what the store offers for a cart shows in the summary', large.page.text.includes( 'free_shipping' ) && ! first.page.text.includes( 'free_shipping' ) );
+	check( 'delivery: what the store offers for a cart shows in the delivery step', large.page.text.includes( 'free_shipping' ) && ! first.page.text.includes( 'free_shipping' ) && ( large.page.text.match( /name="shipping_method\[0\]"/g ) || [] ).length === 2 );
+	check( 'delivery: free delivery is said to be free', large.page.text.includes( 'sfco-free sfco-free--done' ) );
 
 	// 6b. Beside a checkout plugin that takes the checkout page over and a page builder that replaces a
 	//     WooCommerce template and draws every page ahead of time. Both are stand-ins, see tests/helper.php.
@@ -427,11 +439,13 @@ function fileChecks() {
 	check( 'script: the class that lets the stylesheet hide the company fields is set last, after everything else worked', statements.at( -2 ) === "document.documentElement.classList.add( 'sfco-js' );" && statements.at( -1 ) === '} )();', statements.slice( -2 ) );
 	check( 'script: it needs no library', ! /jQuery|\$\(|require\(|import /.test( script ) );
 	check( 'styles: the company fields are hidden only where the script has run', /html\.sfco-js body\.sfco \.sfco-company-field:not\(\.sfco-open\) \{\s*display: none;/.test( styles ) && ( styles.match( /sfco-company-field/g ) || [] ).length === 1 );
-	check( 'styles: the order box of WooCommerce is dissolved, so the summary and the payment take their sides', /form\.checkout #order_review \{\s*display: contents;/.test( styles ) );
+	check( 'script: the coupon field is offered only once the script can apply a code', /document\.body\.classList\.add\( 'sfco-coupon-ready' \);/.test( script ) && /body\.sfco \.sfco-main \.sfco-coupon \{\s*display: none;/.test( styles ) && /body\.sfco\.sfco-coupon-ready \.sfco-main \.sfco-coupon \{/.test( styles ) );
+	check( 'styles: the summary is one box beside the form, as high as the form, and stays in view', /form\.checkout #order_review \{[^}]*grid-column: 2;\s*grid-row: 1 \/ span 60;[^}]*position: sticky;/.test( styles ) );
 	check( 'styles: a box a theme or a page builder puts around the order is dissolved too', /form\.checkout > :has\(> #order_review\) \{\s*display: contents;/.test( styles ) );
-	check( 'styles: the payment goes back under the details of the buyer, whatever plugins print before it', /#order_review > #payment,\s*body\.sfco \.sfco-main form\.checkout #order_review > #payment ~ \* \{\s*clear: left;\s*float: left;/.test( styles ) );
-	check( 'styles: two columns only on a wide screen', /@media \(min-width: 960px\) \{\s*body\.sfco \.sfco-main form\.checkout > \*/.test( styles ) );
-	check( 'styles: every rule is for the page of the plugin only', styles.replace( /\/\*[\s\S]*?\*\//g, '' ).split( '}' ).map( ( rule ) => rule.split( '{' )[ 0 ].trim() ).filter( ( selector ) => selector && ! selector.startsWith( '@media' ) ).every( ( selector ) => selector.split( ',' ).every( ( part ) => /^\s*(:where\(body\.sfco\)|(html\.sfco-js )?body\.sfco\b)/.test( part ) ) ) );
+	check( 'styles: everything else in the form keeps to the left half, whatever plugins print', /form\.checkout > \*,\s*body\.sfco \.sfco-page--form \.sfco-main form\.checkout > :has\(> #order_review\) > \* \{\s*grid-column: 1;/.test( styles ) );
+	check( 'styles: two columns only on a wide screen, the summary first on a narrow one', /@media \(min-width: 1000px\) \{[\s\S]*?form\.checkout \{\s*align-items: start;\s*display: grid;/.test( styles ) && /@media \(max-width: 999px\) \{[\s\S]*?#order_review \{[^}]*order: -1;/.test( styles ) );
+	check( 'styles: the radio buttons of the delivery tiles stay in the form, out of sight', /\.sfco-rate > input\[type="radio"\] \{\s*clip-path: inset\(50%\) !important;/.test( styles ) );
+	check( 'styles: every rule is for the page of the plugin only', styles.replace( /\/\*[\s\S]*?\*\//g, '' ).split( '}' ).map( ( rule ) => rule.split( '{' )[ 0 ].trim() ).filter( ( selector ) => selector && ! selector.startsWith( '@media' ) && ! selector.startsWith( '@container' ) ).every( ( selector ) => selector.split( ',' ).every( ( part ) => /^\s*(:where\(body\.sfco\)|(html\.sfco-js )?body\.sfco\b)/.test( part ) ) ) );
 	check( 'styles: the store sets the colour of the button, then the page builder, then the theme', styles.includes( '--sfco-accent-color: var(--sfco-accent, var(--bde-brand-primary-color, var(--bricks-color-primary, var(--wp--preset--color--primary, #1a1a1a))));' ) );
 	check( 'release: tests, scripts and the demo store stay out of the ZIP', /const contents = \[[^\]]*\]/.test( readFileSync( 'scripts/package.mjs', 'utf8' ) ) && ! /const contents = \[[^\]]*'(tests|playground|scripts)'/.test( readFileSync( 'scripts/package.mjs', 'utf8' ) ) );
 	check( 'languages: every translation is compiled', readdirSync( 'languages' ).filter( ( file ) => file.endsWith( '.po' ) ).every( ( file ) => existsSync( `languages/${ file.replace( /\.po$/, '.mo' ) }` ) ) );

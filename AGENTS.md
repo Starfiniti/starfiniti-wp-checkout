@@ -11,8 +11,8 @@ A small WooCommerce plugin that gives a store a one-step checkout page. It repla
 Two things broke checkouts on our stores before, and this plugin exists because of them. A custom checkout that reached into the WooCommerce checkout block with JavaScript stopped taking orders after a WooCommerce update. A third-party checkout plugin stopped working when its license check and its own update failed. So:
 
 1. The form is the classic WooCommerce checkout, printed by `[woocommerce_checkout]`. WooCommerce draws the fields, the order summary and the payment methods from its own templates and refreshes them with its own script.
-2. No WooCommerce template is copied or replaced. No WooCommerce markup is rewritten. The checkout block is never touched. Layout is CSS, fields are added through `woocommerce_checkout_fields`. On the page of this plugin WooCommerce draws the checkout from the templates it ships, also where a theme or a page builder replaced them (`Page::own_template_of_woocommerce`): the stylesheet is written for that markup and for no other.
-3. The checkout works without the JavaScript of this plugin. The script only opens and closes the company fields. It sets the class that lets the stylesheet hide them as its last statement.
+2. No WooCommerce template is copied. The checkout block is never touched. Layout is CSS and the hooks and filters WooCommerce documents for the classic checkout; fields are added and ordered through `woocommerce_checkout_fields`. On the page of this plugin WooCommerce draws the checkout from the templates it ships, also where a theme or a page builder replaced them (`Page::own_template_of_woocommerce`): the stylesheet is written for that markup and for no other. One exception, on purpose (decided 5. 12. 2026: delivery is a step of its own): the ways of delivery are printed by `Delivery` as tiles in the form, with the radio buttons exactly as WooCommerce prints them (name `shipping_method[i]`, `data-index`, class `shipping_method`, value), and inside the order summary only `cart/cart-shipping.php` is replaced by `templates/shipping-total.php`, one row with the price. The step comes back with every refresh as the fragment `.sfco-delivery`.
+3. The checkout works without the JavaScript of this plugin. The script opens the company fields, folds the summary on a phone and applies a code from the coupon field of the summary. It sets the class that lets the stylesheet hide and fold as its last statement; the coupon field shows only once the script set `sfco-coupon-ready`, else the coupon form of WooCommerce stays.
 4. Switched off, the store sells through its own checkout page. The same when the plugin is deactivated, when `SFCO_DISABLE` is set, and after three caught errors within an hour (`Guard`).
 5. Every hook callback runs through `Guard::call()`. An error is caught, written down, and the hook answers as if the plugin were not installed.
 6. No license, no account, no call home. The only outside request is the update check against the GitHub releases of this repository.
@@ -23,16 +23,17 @@ A change that cannot keep these rules does not go in.
 ## Keep it small
 
 - No external services, no custom database tables, no build step. Plain PHP, plain JavaScript, plain CSS.
-- No page builder inside the plugin, no multi-step flow, no funnels, no analytics.
+- No page builder inside the plugin, no multi-step flow (the three steps are one page), no funnels, no analytics.
 - A feature goes in only when a real store needs it. The inventory of what the stores use is in the plan.
 
 ## How it works
 
 1. `Mode` decides per request whether this checkout is in use: `off`, `preview` (only for a browser that opened `?sfco_preview=1`) or `on`.
 2. `Page` hands WordPress `templates/checkout.php` for the checkout page, the "order received" page and the "pay for order" page. The template prints a header, `[woocommerce_checkout]` and a foot, with `wp_head()` and `wp_footer()`, so the scripts of WooCommerce and of the payment plugins load as on any page.
-3. `assets/checkout.css` lays the classic markup out in two columns and draws it. It styles everything itself, because a store may or may not load the stylesheets of WooCommerce. Every rule starts with `body.sfco`.
-4. `Company` adds "Invoice to a company": a checkbox, the company name and the VAT number. The server asks for the two fields only when the checkbox is ticked. A store keeps the name its VAT field had before, so invoices and e-mails find the number in the order.
-5. `Health` buys as a visitor up to the last step: product into the cart, checkout page opened and read, form never sent. `wp sfco test` runs it.
+3. `Layout` orders the form in three numbered steps: "Contact" over the e-mail address (priority 4), the delivery step right after it (a row of the billing fields with `data-priority` 5, so the address script of WooCommerce keeps it in place), and "Payment": the payment leaves the order box through the WooCommerce actions and follows it in the form. `Delivery` prints the delivery step and the free-delivery bar. `Summary` adds the heading of the summary, a picture and the saving to each product (only while WooCommerce draws the summary on this page) and the coupon field.
+4. `assets/checkout.css` lays the markup out: one column on a narrow screen with the summary first and folded; from 1000 pixels the form on the left half, the summary on a panel over the right half, sticky. It styles everything itself, because a store may or may not load the stylesheets of WooCommerce. Every rule starts with `body.sfco`.
+5. `Company` adds "Invoice to a company": a checkbox, the company name and the VAT number. The server asks for the two fields only when the checkbox is ticked. A store keeps the name its VAT field had before, so invoices and e-mails find the number in the order.
+6. `Health` buys as a visitor up to the last step: product into the cart, checkout page opened and read, form never sent. `wp sfco test` runs it.
 
 ## Beside what a store already has
 
@@ -43,17 +44,19 @@ Found on the first real store, not guessed. Each of these has a stand-in in `tes
 - Breakdance replaces six checkout templates of WooCommerce through `wc_get_template` and loads a WooCommerce stylesheet written for them. On the page of this plugin WooCommerce uses its own templates, and `Breakdance` takes that stylesheet off the list for the request.
 - A theme or a builder may put a box around the heading and the order box, and plugins print into the order box (order bumps). The stylesheet dissolves the box with `:has()` and keeps everything before the payment on the order side.
 - The preview is switched on while the plugins load (`Mode::register()`), so its very first request already counts.
-- LiteSpeed Cache combines stylesheets. `LiteSpeed` keeps the stylesheet and the script of this plugin out of it.
+- LiteSpeed Cache combines stylesheets and can hold every script back until the first move of the mouse, which left the form half drawn on the first live store. `LiteSpeed` sets `LITESPEED_NO_OPTM` for the page of this plugin and keeps its files out of the lists.
+- Breakdance loads the fonts of the store only on the pages it draws. `Breakdance::fonts()` asks it for the same address on this page.
+- A theme sets widths on `#order_review` and the cells of the summary (Storefront: 41 % and 45 %). The stylesheet sets them back.
 
 ## Where things are
 
 - `starfiniti-checkout.php` loads the classes and starts `Plugin` once WooCommerce is there.
 - `src/Settings.php` reads and writes the one option, `sfco_settings`. Every way of changing settings goes through `Settings::save()`: `src/Admin/SettingsPage.php` (WooCommerce > Starfiniti Checkout) and `src/Cli.php` (`wp sfco`).
-- `src/Mode.php`, `src/Page.php`, `src/Company.php`, `src/Guard.php`, `src/Health.php` as described above.
+- `src/Mode.php`, `src/Page.php`, `src/Layout.php`, `src/Delivery.php`, `src/Summary.php`, `src/Company.php`, `src/Guard.php`, `src/Health.php` as described above.
 - `src/LiteSpeed.php` keeps the stylesheet and the script out of the CSS and JS optimization of LiteSpeed Cache.
 - `src/FunnelKit.php` and `src/Breakdance.php` hold what the plugin tells those two, through their own filters. Neither is required.
 - `src/Updater.php` offers new GitHub releases to WordPress and checks each package against its published SHA-256 checksum before it is installed.
-- `templates/checkout.php` is the page. It is the only template.
+- `templates/checkout.php` is the page. `templates/shipping-total.php` is the delivery row of the summary. There are no other templates.
 - `playground/setup.php` builds the demo store: two products, delivery for Slovenia, cash on delivery and bank transfer, and a classic checkout page of the store itself to fall back to.
 - `tests/checks.php` runs inside a real WordPress. `tests/run.mjs` starts the demo store in WordPress Playground for the asked WooCommerce version and then buys over HTTP, without JavaScript. `tests/helper.php` is a must-use plugin of the test store only.
 

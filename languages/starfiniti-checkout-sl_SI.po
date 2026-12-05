@@ -86,3 +86,50 @@ msgstr "Blagajna v enem koraku nad klasično blagajno WooCommerce."
 
 msgid "See the release on GitHub for details."
 msgstr "Podrobnosti so pri izdaji na GitHubu."
+
+msgid "Contact"
+msgstr "Kontakt"
+
+msgid "Delivery"
+msgstr "Dostava"
+
+msgid "Payment"
+msgstr "Plačilo"
+
+msgid "Secure checkout"
+msgstr "Varen nakup"
+
+msgid "Secure, encrypted connection"
+msgstr "Varna, šifrirana povezava"
+
+msgid "Free"
+msgstr "Brezplačno"
+
+msgid "Enter your address"
+msgstr "Vpišite naslov"
+
+msgid "Delivery is free."
+msgstr "Dostava je brezplačna."
+
+#, php-format
+msgid "%s more for free delivery."
+msgstr "Še %s do brezplačne dostave."
+
+msgid "Order summary"
+msgstr "Povzetek naročila"
+
+msgid "Show order summary"
+msgstr "Pokaži povzetek naročila"
+
+msgid "Hide order summary"
+msgstr "Skrij povzetek naročila"
+
+msgid "Edit cart"
+msgstr "Uredi košarico"
+
+#, php-format
+msgid "Save %s%%"
+msgstr "Prihranite %s %%"
+
+msgid "Free delivery is available for this order."
+msgstr "Brezplačna dostava je na voljo za to naročilo."

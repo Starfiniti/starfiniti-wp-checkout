@@ -21,3 +21,49 @@ msgstr "Naziv tvrtke"
 msgid "VAT number"
 msgstr "OIB"
 
+msgid "Contact"
+msgstr "Kontakt"
+
+msgid "Delivery"
+msgstr "Dostava"
+
+msgid "Payment"
+msgstr "Plaćanje"
+
+msgid "Secure checkout"
+msgstr "Sigurna kupnja"
+
+msgid "Secure, encrypted connection"
+msgstr "Sigurna, šifrirana veza"
+
+msgid "Free"
+msgstr "Besplatno"
+
+msgid "Enter your address"
+msgstr "Upišite adresu"
+
+msgid "Delivery is free."
+msgstr "Dostava je besplatna."
+
+#, php-format
+msgid "%s more for free delivery."
+msgstr "Još %s do besplatne dostave."
+
+msgid "Order summary"
+msgstr "Sažetak narudžbe"
+
+msgid "Show order summary"
+msgstr "Prikaži sažetak narudžbe"
+
+msgid "Hide order summary"
+msgstr "Sakrij sažetak narudžbe"
+
+msgid "Edit cart"
+msgstr "Uredi košaricu"
+
+#, php-format
+msgid "Save %s%%"
+msgstr "Uštedite %s %%"
+
+msgid "Free delivery is available for this order."
+msgstr "Besplatna dostava dostupna je za ovu narudžbu."

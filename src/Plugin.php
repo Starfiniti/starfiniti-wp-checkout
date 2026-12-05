@@ -41,6 +41,9 @@ final class Plugin {
 
 		( new Mode() )->register();
 		( new Page() )->register();
+		( new Layout() )->register();
+		( new Delivery() )->register();
+		( new Summary() )->register();
 		( new Company() )->register();
 		( new LiteSpeed() )->register();
 		( new FunnelKit() )->register();

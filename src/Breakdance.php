@@ -27,6 +27,33 @@ final class Breakdance {
 		}
 
 		add_action( 'sfco_before_page', array( $this, 'leave_shop_styles_out' ) );
+		add_action( 'wp_enqueue_scripts', array( $this, 'fonts' ), 20 );
+	}
+
+	/**
+	 * The fonts of the store. Breakdance loads them on the pages it draws; this page it does not draw, so the plugin
+	 * asks Breakdance for the same address it uses everywhere else, also where the store serves the fonts itself.
+	 */
+	public function fonts(): void {
+		Guard::call(
+			static function (): void {
+				$holder = '\Breakdance\Render\ScriptAndStyleHolder';
+				$build  = '\Breakdance\GoogleFontsPlugin\buildGoogleFontUrl';
+
+				if ( ! Page::applies() || ! class_exists( $holder ) || ! is_callable( array( $holder, 'getInstance' ) ) || ! function_exists( $build ) ) {
+					return;
+				}
+
+				$scripts = $holder::getInstance();
+				$needs   = is_object( $scripts ) && isset( $scripts->dependencies ) && is_array( $scripts->dependencies ) ? $scripts->dependencies : array();
+				$fonts   = array_values( array_filter( (array) ( $needs['googleFonts'] ?? array() ), 'is_string' ) );
+				$url     = $fonts ? $build( $fonts ) : null;
+
+				if ( is_string( $url ) && '' !== $url ) {
+					wp_enqueue_style( 'sfco-fonts', $url, array(), null ); // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion -- The address of the fonts carries their version.
+				}
+			}
+		);
 	}
 
 	/**

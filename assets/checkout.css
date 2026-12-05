@@ -1,7 +1,8 @@
 /**
  * Starfiniti Checkout: the look of the checkout page.
  *
- * The markup is the classic WooCommerce checkout, untouched. This file only lays it out and draws it. It styles
+ * The markup is the classic WooCommerce checkout. This file lays it out and draws it: the form on the left in three
+ * numbered steps (contact, delivery, payment), the order on a panel on the right half of the page. It styles
  * everything it needs itself, because a store may or may not load the stylesheets of WooCommerce.
  *
  * A store sets its look with: --sfco-accent, --sfco-accent-text, --sfco-text, --sfco-muted, --sfco-line,
@@ -10,19 +11,22 @@
 
 /* The font of the theme wins where it sets one. */
 :where(body.sfco) {
-	font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+	font-family: var(--bde-body-font-family, var(--wp--preset--font-family--body, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif));
 }
 
 body.sfco {
 	--sfco-accent-color: var(--sfco-accent, var(--bde-brand-primary-color, var(--bricks-color-primary, var(--wp--preset--color--primary, #1a1a1a))));
 	--sfco-accent-ink: var(--sfco-accent-text, #fff);
-	--sfco-ink: var(--sfco-text, #1a1a1a);
-	--sfco-soft: var(--sfco-muted, #6b6b66);
-	--sfco-rule: var(--sfco-line, #d9d9d4);
-	--sfco-fill: var(--sfco-panel, #f6f6f3);
+	--sfco-accent-deep: color-mix(in srgb, var(--sfco-accent-color) 82%, #000);
+	--sfco-accent-soft: color-mix(in srgb, var(--sfco-accent-color) 9%, #fff);
+	--sfco-ink: var(--sfco-text, #23201d);
+	--sfco-soft: var(--sfco-muted, #6b6560);
+	--sfco-rule: var(--sfco-line, #e3ded8);
+	--sfco-edge: color-mix(in srgb, var(--sfco-rule) 70%, var(--sfco-ink));
+	--sfco-fill: var(--sfco-panel, color-mix(in srgb, var(--sfco-accent-color) 4%, #faf9f7));
 	--sfco-round: var(--sfco-radius, 8px);
 	--sfco-bad: #b3261e;
-	--sfco-ok: var(--sfco-success, #2e7d32);
+	--sfco-ok: var(--sfco-success, #2e7d4f);
 	background: #fff;
 	color: var(--sfco-ink);
 	font-size: 16px;
@@ -48,6 +52,13 @@ body.sfco .sfco-shell {
 	max-width: 1120px;
 	padding: 0 20px;
 	width: 100%;
+}
+
+body.sfco .sfco-icon {
+	display: block;
+	flex: 0 0 auto;
+	height: 16px;
+	width: 16px;
 }
 
 /* Header and foot. */
@@ -86,16 +97,80 @@ body.sfco .sfco-logo__image {
 	width: auto;
 }
 
-body.sfco .sfco-back {
+body.sfco .sfco-back,
+body.sfco .sfco-secure {
+	align-items: center;
 	color: var(--sfco-soft);
-	font-size: 14px;
-	text-decoration: underline;
-	text-underline-offset: 3px;
+	display: inline-flex;
+	font-size: 13px;
+	gap: 6px;
+	line-height: 1.3;
+	text-decoration: none;
 	white-space: nowrap;
 }
 
 body.sfco .sfco-back:hover {
 	color: var(--sfco-ink);
+}
+
+body.sfco .sfco-back:focus-visible {
+	outline: 2px solid var(--sfco-accent-color);
+	outline-offset: 2px;
+}
+
+/* On the form the logo stands in the middle, the way back on its left, the lock on its right. */
+
+body.sfco .sfco-page--form .sfco-header {
+	border-bottom: 0;
+}
+
+body.sfco .sfco-page--form .sfco-header__row {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+	padding-bottom: 20px;
+	padding-top: 20px;
+}
+
+body.sfco .sfco-page--form .sfco-back {
+	grid-column: 1;
+	justify-self: start;
+}
+
+body.sfco .sfco-page--form .sfco-logo {
+	grid-column: 2;
+}
+
+body.sfco .sfco-page--form .sfco-secure {
+	grid-column: 3;
+	justify-self: end;
+}
+
+body.sfco .sfco-page--form .sfco-logo__image {
+	height: 60px;
+	max-width: 220px;
+	object-position: center;
+}
+
+@media (max-width: 520px) {
+	body.sfco .sfco-page--form .sfco-back > span,
+	body.sfco .sfco-page--form .sfco-secure > span {
+		clip-path: inset(50%);
+		height: 1px;
+		overflow: hidden;
+		position: absolute;
+		white-space: nowrap;
+		width: 1px;
+	}
+
+	body.sfco .sfco-page--form .sfco-back .sfco-icon,
+	body.sfco .sfco-page--form .sfco-secure .sfco-icon {
+		height: 20px;
+		width: 20px;
+	}
+
+	body.sfco .sfco-page--form .sfco-logo__image {
+		height: 48px;
+	}
 }
 
 body.sfco .sfco-main {
@@ -114,7 +189,7 @@ body.sfco .sfco-title {
 body.sfco .sfco-footer {
 	border-top: 1px solid var(--sfco-rule);
 	color: var(--sfco-soft);
-	font-size: 14px;
+	font-size: 13px;
 }
 
 body.sfco .sfco-footer__row {
@@ -131,109 +206,202 @@ body.sfco .sfco-footer a {
 	text-underline-offset: 3px;
 }
 
-/* Two columns: what the buyer fills in and pays with on the left, the order on the right.
-   The order box of WooCommerce holds both the summary and the payment, so it is dissolved
-   and its two parts take their sides. On a narrow screen everything is one column, in the
-   order WooCommerce prints it: details, summary, payment. */
+/* The form. On a narrow screen one column, the order first and folded. From 1000 pixels on, the form on the left
+   half of the page and the order on a panel that fills the right half and stays in view. */
 
 body.sfco .sfco-main form.checkout {
-	display: flow-root;
+	counter-reset: sfco-step;
 	margin: 0;
 	padding: 0;
 }
 
-body.sfco .sfco-main form.checkout #order_review {
-	display: contents;
+/* WooCommerce prints its own heading over the order box. The summary has one of its own. */
+body.sfco .sfco-main form.checkout:has(.sfco-summary-head) #order_review_heading {
+	display: none;
 }
 
-/* A theme or a page builder may put a box of its own around the heading and the order box. It is dissolved too. */
+/* A theme or a page builder may put a box of its own around the heading and the order box. It is dissolved. */
 body.sfco .sfco-main form.checkout > :has(> #order_review) {
 	display: contents;
 }
 
 /* What a plugin prints into the order box without filling it takes no room. */
-body.sfco .sfco-main form.checkout #order_review > div:not(#payment):not(:has(*)) {
+body.sfco .sfco-main form.checkout #order_review > div:not(:has(*)) {
 	display: none;
 }
 
-@media (min-width: 960px) {
-	body.sfco .sfco-main form.checkout > * {
-		clear: left;
-		float: left;
-		width: calc(100% - 456px);
+@media (max-width: 999px) {
+	body.sfco .sfco-page--form .sfco-main {
+		padding-top: 0;
 	}
 
-	/* The order side: the heading, the summary and what plugins print around the summary. */
-	body.sfco .sfco-main form.checkout #order_review_heading,
-	body.sfco .sfco-main form.checkout > :has(> #order_review) > *,
-	body.sfco .sfco-main form.checkout #order_review > * {
-		clear: right;
-		float: right;
-		width: 400px;
+	body.sfco .sfco-page--form .sfco-main > .sfco-shell {
+		max-width: 640px;
 	}
 
-	/* The payment and what follows it go back under the details of the buyer. */
-	body.sfco .sfco-main form.checkout #order_review > #payment,
-	body.sfco .sfco-main form.checkout #order_review > #payment ~ * {
-		clear: left;
-		float: left;
-		width: calc(100% - 456px);
+	body.sfco .sfco-main form.checkout {
+		display: flex;
+		flex-direction: column;
 	}
 
-	/* What WooCommerce or a plugin puts above the form parts, such as the list of errors. */
-	body.sfco .sfco-main form.checkout > .woocommerce-NoticeGroup,
-	body.sfco .sfco-main form.checkout > .woocommerce-error,
-	body.sfco .sfco-main form.checkout > .woocommerce-message,
-	body.sfco .sfco-main form.checkout > .woocommerce-info {
-		clear: both;
-		float: none;
-		width: auto;
+	body.sfco .sfco-main form.checkout > .woocommerce-NoticeGroup {
+		order: -2;
 	}
+
+	body.sfco .sfco-main form.checkout #order_review {
+		background: var(--sfco-fill);
+		border-bottom: 1px solid var(--sfco-rule);
+		border-top: 1px solid var(--sfco-rule);
+		margin: 0 -20px 28px;
+		order: -1;
+		padding: 16px 20px 20px;
+	}
+}
+
+@media (min-width: 1000px) {
+	body.sfco .sfco-page--form {
+		background: linear-gradient(90deg, #fff 50%, var(--sfco-rule) 50%, var(--sfco-rule) calc(50% + 1px), var(--sfco-fill) calc(50% + 1px));
+	}
+
+	body.sfco .sfco-page--form .sfco-header,
+	body.sfco .sfco-page--form .sfco-footer {
+		width: 50%;
+	}
+
+	body.sfco .sfco-page--form .sfco-header__row,
+	body.sfco .sfco-page--form .sfco-footer__row {
+		margin: 0 0 0 auto;
+		max-width: 688px;
+		padding-left: 32px;
+		padding-right: 56px;
+	}
+
+	body.sfco .sfco-page--form .sfco-main {
+		padding-top: 0;
+	}
+
+	body.sfco .sfco-page--form .sfco-main > .sfco-shell {
+		max-width: none;
+		padding: 0;
+	}
+
+	/* What WooCommerce prints above the form, such as messages and the login, keeps to the left half too. */
+	body.sfco .sfco-page--form .sfco-main .woocommerce > :not(form.checkout):not(.woocommerce) {
+		margin-left: max(32px, 50% - 656px) !important;
+		margin-right: calc(50% + 56px) !important;
+	}
+
+	body.sfco .sfco-page--form .sfco-main form.checkout {
+		align-items: start;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+	}
+
+	body.sfco .sfco-page--form .sfco-main form.checkout > *,
+	body.sfco .sfco-page--form .sfco-main form.checkout > :has(> #order_review) > * {
+		grid-column: 1;
+		margin-left: max(32px, 100% - 656px) !important;
+		margin-right: 56px !important;
+		min-width: 0;
+	}
+
+	/* The order: the whole height of the form beside it, so it can stay in view while the form scrolls. */
+	body.sfco .sfco-page--form .sfco-main form.checkout #order_review {
+		background: none;
+		grid-column: 2;
+		grid-row: 1 / span 60;
+		margin: 0 !important;
+		max-width: 556px;
+		padding: 8px 32px 48px 48px;
+		position: sticky;
+		top: 0;
+	}
+}
+
+/* Steps: numbered by the stylesheet, so a step a store does without leaves no gap. */
+
+body.sfco .sfco-main .sfco-step {
+	align-items: center;
+	color: var(--sfco-ink);
+	counter-increment: sfco-step;
+	display: flex;
+	font-size: 19px;
+	font-weight: 600;
+	gap: 10px;
+	grid-column: 1 / -1;
+	letter-spacing: 0;
+	line-height: 1.3;
+	margin: 0;
+	padding: 0;
+	text-transform: none;
+}
+
+body.sfco .sfco-main .sfco-step::before {
+	align-items: center;
+	background: var(--sfco-ink);
+	border-radius: 50%;
+	color: #fff;
+	content: counter(sfco-step);
+	display: inline-flex;
+	flex: 0 0 26px;
+	font-size: 13px;
+	font-weight: 600;
+	height: 26px;
+	justify-content: center;
+	line-height: 1;
+	width: 26px;
+}
+
+body.sfco .sfco-main .sfco-delivery > .sfco-step {
+	margin: 22px 0 14px;
+}
+
+body.sfco .sfco-main form.checkout > .sfco-step--payment {
+	margin-bottom: 14px;
+	margin-top: 36px;
+}
+
+/* The steps replace the heading WooCommerce puts over the billing fields. */
+body.sfco .sfco-main form.checkout:has(.sfco-delivery) .woocommerce-billing-fields > h3 {
+	display: none;
 }
 
 body.sfco .sfco-main #customer_details,
 body.sfco .sfco-main #customer_details .col-1,
 body.sfco .sfco-main #customer_details .col-2 {
 	float: none;
-	margin: 0;
+	margin-bottom: 0;
+	margin-top: 0;
 	max-width: none;
 	padding: 0;
-	width: 100%;
+	width: auto;
 }
 
-@media (min-width: 960px) {
-	body.sfco .sfco-main #customer_details {
-		float: left;
-		width: calc(100% - 456px);
-	}
-}
-
-/* Headings of the parts. */
+/* Headings of the parts WooCommerce keeps: the second address, more information. */
 
 body.sfco .sfco-main .woocommerce h3 {
 	color: var(--sfco-ink);
-	font-size: 18px;
-	font-weight: 700;
+	font-size: 16px;
+	font-weight: 600;
 	line-height: 1.3;
-	margin: 0 0 16px;
+	margin: 0 0 14px;
 	padding: 0;
 }
 
 body.sfco .sfco-main .woocommerce-shipping-fields,
 body.sfco .sfco-main .woocommerce-additional-fields,
 body.sfco .sfco-main .woocommerce-account-fields {
-	margin-top: 24px;
+	margin-top: 22px;
+}
+
+body.sfco .sfco-main #ship-to-different-address,
+body.sfco .sfco-main #ship-to-different-address label {
+	font-size: 15px;
+	font-weight: 400;
 }
 
 body.sfco .sfco-main #ship-to-different-address {
-	font-size: 16px;
-	font-weight: 400;
-	margin-bottom: 12px;
-}
-
-body.sfco .sfco-main #ship-to-different-address label {
-	font-size: 16px;
-	font-weight: 400;
+	margin-bottom: 14px;
 }
 
 /* Fields. */
@@ -243,7 +411,7 @@ body.sfco .sfco-main .woocommerce-shipping-fields__field-wrapper,
 body.sfco .sfco-main .woocommerce-additional-fields__field-wrapper,
 body.sfco .sfco-main .woocommerce-address-fields__field-wrapper {
 	display: grid;
-	gap: 14px 16px;
+	gap: 14px 12px;
 	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
 
@@ -301,7 +469,7 @@ body.sfco .sfco-main .woocommerce select,
 body.sfco .sfco-main .woocommerce textarea {
 	appearance: none;
 	background: #fff;
-	border: 1px solid var(--sfco-rule);
+	border: 1px solid var(--sfco-edge);
 	border-radius: var(--sfco-round);
 	box-shadow: none;
 	color: var(--sfco-ink);
@@ -309,9 +477,10 @@ body.sfco .sfco-main .woocommerce textarea {
 	font-size: 16px;
 	line-height: 1.4;
 	margin: 0;
-	min-height: 48px;
+	min-height: 50px;
 	outline: 0;
-	padding: 11px 14px;
+	padding: 12px 14px;
+	transition: border-color 0.15s, box-shadow 0.15s;
 	width: 100%;
 }
 
@@ -329,7 +498,7 @@ body.sfco .sfco-main .woocommerce input[type="number"]:focus,
 body.sfco .sfco-main .woocommerce select:focus,
 body.sfco .sfco-main .woocommerce textarea:focus {
 	border-color: var(--sfco-accent-color);
-	box-shadow: 0 0 0 3px color-mix(in srgb, var(--sfco-accent-color) 22%, transparent);
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--sfco-accent-color) 20%, transparent);
 }
 
 body.sfco .sfco-main .form-row.woocommerce-invalid input.input-text,
@@ -352,21 +521,21 @@ body.sfco .sfco-main .select2-container {
 
 body.sfco .sfco-main .select2-container .select2-selection--single {
 	background: #fff;
-	border: 1px solid var(--sfco-rule);
+	border: 1px solid var(--sfco-edge);
 	border-radius: var(--sfco-round);
-	height: 48px;
+	height: 50px;
 	margin: 0;
 	outline: 0;
 }
 
 body.sfco .sfco-main .select2-container .select2-selection--single .select2-selection__rendered {
 	color: var(--sfco-ink);
-	line-height: 46px;
+	line-height: 48px;
 	padding: 0 36px 0 14px;
 }
 
 body.sfco .sfco-main .select2-container .select2-selection--single .select2-selection__arrow {
-	height: 46px;
+	height: 48px;
 	right: 8px;
 	top: 1px;
 }
@@ -456,6 +625,190 @@ body.sfco .sfco-main .woocommerce .sfco-company-row label .optional {
 body.sfco .sfco-main .sfco-company-required > label::after {
 	color: var(--sfco-bad);
 	content: " *";
+}
+
+/* Delivery: each way a tile with its price. The radio button is the one of WooCommerce, kept for the keyboard and
+   for the form, and the tile shows which one is picked. A tile lays out in a row when it is wide enough. */
+
+body.sfco .sfco-main .sfco-rates {
+	display: grid;
+	gap: 12px;
+	grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+}
+
+body.sfco .sfco-main .sfco-rate {
+	container-type: inline-size;
+	min-width: 0;
+	position: relative;
+}
+
+body.sfco .sfco-main .woocommerce .sfco-rate > input[type="radio"] {
+	clip-path: inset(50%) !important;
+	height: 1px !important;
+	left: 20px;
+	opacity: 0 !important;
+	position: absolute !important;
+	top: 20px;
+	width: 1px !important;
+}
+
+body.sfco .sfco-main .woocommerce .sfco-rate > label {
+	align-items: start;
+	background: #fff;
+	border: 1.5px solid var(--sfco-rule);
+	border-radius: 10px;
+	color: var(--sfco-ink);
+	cursor: pointer;
+	display: grid;
+	font-size: 15px;
+	font-weight: 400;
+	gap: 2px 12px;
+	grid-template-areas: "icon . price" "name name name" "note note note";
+	grid-template-columns: 38px minmax(0, 1fr) auto;
+	height: 100%;
+	line-height: 1.4;
+	margin: 0;
+	padding: 16px 16px 14px;
+	transition: border-color 0.15s, background-color 0.15s;
+}
+
+@container (min-width: 320px) {
+	body.sfco .sfco-main .woocommerce .sfco-rate > label {
+		align-items: center;
+		grid-template-areas: "icon name price" "icon note price";
+		padding: 14px 16px;
+	}
+
+	body.sfco .sfco-main .woocommerce .sfco-rate > label:not(:has(.sfco-rate__note)) {
+		grid-template-areas: "icon name price";
+	}
+
+	body.sfco .sfco-main .sfco-rate__icon {
+		margin: 0;
+	}
+}
+
+body.sfco .sfco-main .sfco-rate:has(> input:checked) > label {
+	background: var(--sfco-accent-soft);
+	border-color: var(--sfco-accent-color);
+	box-shadow: inset 0 0 0 1px var(--sfco-accent-color);
+}
+
+body.sfco .sfco-main .sfco-rate:has(> input:focus-visible) > label {
+	outline: 2px solid var(--sfco-accent-color);
+	outline-offset: 2px;
+}
+
+body.sfco .sfco-main .sfco-rate__icon {
+	align-items: center;
+	background: var(--sfco-fill);
+	border-radius: 9px;
+	color: var(--sfco-ink);
+	display: flex;
+	grid-area: icon;
+	height: 38px;
+	justify-content: center;
+	margin: 0 0 10px;
+	width: 38px;
+}
+
+body.sfco .sfco-main .sfco-rate__icon .sfco-icon {
+	height: 22px;
+	width: 22px;
+}
+
+body.sfco .sfco-main .sfco-rate:has(> input:checked) .sfco-rate__icon {
+	background: #fff;
+	color: var(--sfco-accent-deep);
+}
+
+body.sfco .sfco-main .sfco-rate__name {
+	font-weight: 600;
+	grid-area: name;
+	min-width: 0;
+}
+
+body.sfco .sfco-main .sfco-rate__note {
+	color: var(--sfco-soft);
+	font-size: 13px;
+	grid-area: note;
+}
+
+body.sfco .sfco-main .sfco-rate__price {
+	font-size: 14px;
+	font-weight: 600;
+	grid-area: price;
+	text-align: right;
+	white-space: nowrap;
+}
+
+body.sfco .sfco-main .sfco-free-price {
+	color: var(--sfco-ok);
+}
+
+body.sfco .sfco-main .sfco-rate__extra {
+	font-size: 14px;
+	margin: 8px 0 0;
+}
+
+body.sfco .sfco-main .sfco-delivery__package {
+	font-size: 14px;
+	font-weight: 600;
+	margin: 14px 0 8px;
+}
+
+body.sfco .sfco-main .sfco-delivery__note {
+	background: var(--sfco-fill);
+	border-radius: 10px;
+	color: var(--sfco-soft);
+	font-size: 14px;
+	margin: 0;
+	padding: 12px 14px;
+}
+
+/* How much is left to free delivery. */
+
+body.sfco .sfco-main .sfco-free {
+	background: var(--sfco-fill);
+	border-radius: 10px;
+	font-size: 14px;
+	margin: 12px 0 4px;
+	padding: 12px 14px;
+}
+
+body.sfco .sfco-main .sfco-free p {
+	align-items: center;
+	display: flex;
+	gap: 8px;
+	margin: 0;
+}
+
+body.sfco .sfco-main .sfco-free .sfco-icon {
+	color: var(--sfco-accent-deep);
+}
+
+body.sfco .sfco-main .sfco-free__track {
+	background: color-mix(in srgb, var(--sfco-ink) 10%, transparent);
+	border-radius: 3px;
+	display: block;
+	height: 6px;
+	margin: 9px 0 2px;
+	overflow: hidden;
+}
+
+body.sfco .sfco-main .sfco-free__fill {
+	background: var(--sfco-accent-color);
+	border-radius: 3px;
+	display: block;
+	height: 100%;
+}
+
+body.sfco .sfco-main .sfco-free--done {
+	background: color-mix(in srgb, var(--sfco-ok) 10%, #fff);
+}
+
+body.sfco .sfco-main .sfco-free--done .sfco-icon {
+	color: var(--sfco-ok);
 }
 
 /* Messages. */
@@ -590,6 +943,18 @@ body.sfco .sfco-main .woocommerce button.button.alt {
 	width: 100%;
 }
 
+body.sfco .sfco-main .woocommerce #place_order {
+	border-radius: 10px;
+	box-shadow: 0 6px 18px color-mix(in srgb, var(--sfco-accent-color) 28%, transparent);
+	font-weight: 600;
+	min-height: 58px;
+	transition: filter 0.15s, transform 0.05s;
+}
+
+body.sfco .sfco-main .woocommerce #place_order:active {
+	transform: translateY(1px);
+}
+
 body.sfco .sfco-main .woocommerce #place_order:hover,
 body.sfco .sfco-main .woocommerce button.button.alt:hover {
 	filter: brightness(0.92);
@@ -609,14 +974,8 @@ body.sfco .sfco-main .woocommerce input[type="radio"]:focus-visible {
 	outline-offset: 2px;
 }
 
-/* The order: a panel with the products, the shipping and the total. */
-
-body.sfco .sfco-main #order_review_heading {
-	background: var(--sfco-fill);
-	border-radius: 12px 12px 0 0;
-	margin: 24px 0 0;
-	padding: 20px 20px 4px;
-}
+/* Tables of an order: on "order received" and "pay for order" a panel with the products, the shipping and the
+   total. On the checkout the summary, drawn further down. */
 
 body.sfco .sfco-main table.shop_table {
 	background: var(--sfco-fill);
@@ -643,9 +1002,8 @@ body.sfco .sfco-main table.shop_table td {
 	vertical-align: top;
 }
 
-/* The order on the checkout and on "order received": each row a grid of its own, what on the left and the amount
-   on the right. The name of a product gets the room the amount does not need, and the shipping methods take the
-   whole width under their heading. As a table, the two columns shared the width half and half. */
+/* Each row a grid of its own, what on the left and the amount on the right. The name of a product gets the room
+   the amount does not need. As a table, the two columns shared the width half and half. */
 
 body.sfco .sfco-main table.woocommerce-checkout-review-order-table,
 body.sfco .sfco-main table.woocommerce-table--order-details,
@@ -670,6 +1028,7 @@ body.sfco .sfco-main table.woocommerce-table--order-details th,
 body.sfco .sfco-main table.woocommerce-table--order-details td {
 	display: block;
 	min-width: 0;
+	width: auto;
 }
 
 body.sfco .sfco-main table.woocommerce-checkout-review-order-table [colspan],
@@ -677,11 +1036,12 @@ body.sfco .sfco-main table.woocommerce-table--order-details [colspan] {
 	grid-column: 1 / -1;
 }
 
-body.sfco .sfco-main table.woocommerce-checkout-review-order-table tr.woocommerce-shipping-totals {
+/* Where WooCommerce lists the ways of delivery in the summary itself, they take the whole width. */
+body.sfco .sfco-main table.woocommerce-checkout-review-order-table tr.woocommerce-shipping-totals:not(.sfco-shipping-total) {
 	grid-template-columns: minmax(0, 1fr);
 }
 
-body.sfco .sfco-main table.woocommerce-checkout-review-order-table tr.woocommerce-shipping-totals td {
+body.sfco .sfco-main table.woocommerce-checkout-review-order-table tr.woocommerce-shipping-totals:not(.sfco-shipping-total) td {
 	border-top: 0;
 	padding-top: 0;
 	text-align: left;
@@ -813,68 +1173,400 @@ body.sfco .sfco-main #shipping_method li label {
 	margin: 0;
 }
 
-/* Payment. */
+/* The summary on the checkout: a heading, the products with their pictures, the coupon, the lines and the total.
+   The table of WooCommerce is laid out row by row in the box, so the coupon field sits between the products and
+   the lines under them. */
+
+body.sfco.sfco-form .sfco-main #order_review {
+	display: flex;
+	flex-direction: column;
+	float: none;
+	width: auto;
+}
+
+body.sfco.sfco-form .sfco-main #order_review > table.woocommerce-checkout-review-order-table,
+body.sfco.sfco-form .sfco-main #order_review > table.woocommerce-checkout-review-order-table > tbody,
+body.sfco.sfco-form .sfco-main #order_review > table.woocommerce-checkout-review-order-table > tfoot {
+	display: contents;
+}
+
+body.sfco.sfco-form .sfco-main #order_review > table.woocommerce-checkout-review-order-table > thead {
+	clip-path: inset(50%);
+	height: 1px;
+	overflow: hidden;
+	position: absolute;
+	width: 1px;
+}
+
+body.sfco.sfco-form .sfco-main #order_review > * {
+	order: 4;
+}
+
+body.sfco.sfco-form .sfco-main #order_review > .sfco-summary-head,
+body.sfco.sfco-form .sfco-main #order_review > .sfco-summary-toggle {
+	order: 0;
+}
+
+body.sfco.sfco-form .sfco-main #order_review > table > tbody > tr {
+	order: 1;
+}
+
+body.sfco.sfco-form .sfco-main #order_review > .sfco-coupon {
+	order: 2;
+}
+
+body.sfco.sfco-form .sfco-main #order_review > table > tfoot > tr {
+	order: 3;
+}
+
+body.sfco .sfco-main .sfco-summary-head {
+	align-items: baseline;
+	display: flex;
+	gap: 12px;
+	justify-content: space-between;
+	margin: 0 0 14px;
+}
+
+body.sfco .sfco-main .sfco-summary-title {
+	color: var(--sfco-ink);
+	font-size: 18px;
+	font-weight: 600;
+	line-height: 1.3;
+	margin: 0;
+	padding: 0;
+}
+
+body.sfco .sfco-main .woocommerce .sfco-summary-edit {
+	color: var(--sfco-accent-deep);
+	font-size: 13px;
+	white-space: nowrap;
+}
+
+body.sfco .sfco-main .sfco-summary-toggle {
+	display: none;
+}
+
+body.sfco.sfco-form .sfco-main #order_review th,
+body.sfco.sfco-form .sfco-main #order_review td {
+	border-top: 0;
+	font-size: 14px;
+	padding: 5px 0;
+}
+
+body.sfco.sfco-form .sfco-main #order_review tbody td {
+	padding-bottom: 8px;
+	padding-top: 8px;
+}
+
+body.sfco.sfco-form .sfco-main #order_review td.product-name:has(.sfco-thumb) {
+	min-height: 82px;
+	padding-left: 80px;
+	position: relative;
+}
+
+body.sfco.sfco-form .sfco-main #order_review td.product-name:has(.sfco-thumb) .product-quantity {
+	display: none;
+}
+
+body.sfco .sfco-main .sfco-thumb {
+	background: #fff;
+	border: 1px solid var(--sfco-rule);
+	border-radius: 10px;
+	height: 64px;
+	left: 0;
+	position: absolute;
+	top: 8px;
+	width: 64px;
+}
+
+body.sfco .sfco-main .sfco-thumb img.sfco-thumb__image {
+	border-radius: 9px;
+	display: block;
+	height: 100%;
+	margin: 0;
+	max-width: none;
+	object-fit: cover;
+	width: 100%;
+}
+
+body.sfco .sfco-main .sfco-thumb__quantity {
+	background: color-mix(in srgb, var(--sfco-ink) 72%, #fff);
+	border-radius: 11px;
+	color: #fff;
+	font-size: 12px;
+	font-weight: 600;
+	height: 22px;
+	line-height: 22px;
+	min-width: 22px;
+	padding: 0 6px;
+	position: absolute;
+	right: -8px;
+	text-align: center;
+	top: -8px;
+}
+
+body.sfco .sfco-main .sfco-item-name {
+	display: block;
+	font-weight: 500;
+	line-height: 1.35;
+}
+
+body.sfco .sfco-main .sfco-saving {
+	background: color-mix(in srgb, var(--sfco-ok) 12%, #fff);
+	border-radius: 4px;
+	color: var(--sfco-ok);
+	display: inline-block;
+	font-size: 11.5px;
+	font-weight: 600;
+	margin: 6px 0 0;
+	padding: 1px 6px;
+}
+
+body.sfco.sfco-form .sfco-main #order_review td.product-total {
+	font-weight: 500;
+	padding-left: 12px;
+	white-space: nowrap;
+}
+
+body.sfco .sfco-main .sfco-was {
+	color: var(--sfco-soft);
+	display: block;
+	font-size: 12.5px;
+	font-weight: 400;
+}
+
+body.sfco.sfco-form .sfco-main #order_review tfoot th {
+	color: var(--sfco-soft);
+	font-weight: 400;
+}
+
+body.sfco.sfco-form .sfco-main #order_review tfoot tr.cart-subtotal th,
+body.sfco.sfco-form .sfco-main #order_review tfoot tr.cart-subtotal td {
+	border-top: 1px solid var(--sfco-rule);
+	margin-top: 12px;
+	padding-top: 16px;
+}
+
+body.sfco.sfco-form .sfco-main #order_review tfoot tr.order-total {
+	align-items: baseline;
+	border-top: 1px solid var(--sfco-rule);
+	margin-top: 10px;
+	padding-top: 10px;
+}
+
+body.sfco.sfco-form .sfco-main #order_review tfoot tr.order-total th {
+	color: var(--sfco-ink);
+	font-size: 16px;
+	font-weight: 600;
+}
+
+body.sfco.sfco-form .sfco-main #order_review tfoot tr.order-total td {
+	font-size: 24px;
+	font-weight: 700;
+	letter-spacing: -0.3px;
+}
+
+body.sfco.sfco-form .sfco-main #order_review tfoot tr.order-total td .includes_tax {
+	display: block;
+	font-size: 12.5px;
+	letter-spacing: 0;
+}
+
+body.sfco .sfco-main .sfco-free-price,
+body.sfco.sfco-form .sfco-main #order_review .sfco-shipping-total .sfco-free-price {
+	color: var(--sfco-ok);
+	font-weight: 500;
+}
+
+body.sfco .sfco-main .sfco-delivery__pending {
+	color: var(--sfco-soft);
+}
+
+/* The coupon field, only where the script can apply a code. Then the form of WooCommerce above the checkout goes. */
+
+body.sfco .sfco-main .sfco-coupon {
+	display: none;
+}
+
+body.sfco.sfco-coupon-ready .sfco-main .sfco-coupon {
+	border-top: 1px solid var(--sfco-rule);
+	display: grid;
+	gap: 10px;
+	grid-template-columns: minmax(0, 1fr) auto;
+	margin: 8px 0 0;
+	padding: 16px 0 4px;
+}
+
+body.sfco.sfco-coupon-ready .sfco-main .woocommerce-form-coupon-toggle,
+body.sfco.sfco-coupon-ready .sfco-main form.checkout_coupon {
+	display: none !important;
+}
+
+body.sfco .sfco-main .woocommerce .sfco-coupon input.input-text {
+	min-height: 46px;
+	padding-bottom: 10px;
+	padding-top: 10px;
+}
+
+body.sfco .sfco-main .woocommerce .sfco-coupon button.button {
+	border-color: var(--sfco-edge);
+	font-weight: 500;
+	min-height: 46px;
+	padding: 0 18px;
+}
+
+body.sfco .sfco-main .sfco-coupon__note {
+	font-size: 14px;
+	grid-column: 1 / -1;
+}
+
+body.sfco .sfco-main .sfco-coupon__note:empty {
+	display: none;
+}
+
+body.sfco .sfco-main .sfco-coupon__note > * {
+	margin: 0;
+}
+
+/* On a narrow screen the summary folds into a bar with the total. Only where the script opens it again. */
+
+@media (max-width: 999px) {
+	html.sfco-js body.sfco .sfco-main #order_review {
+		padding-bottom: 0;
+		padding-top: 0;
+	}
+
+	html.sfco-js body.sfco .sfco-main #order_review.sfco-summary-open {
+		padding-bottom: 20px;
+	}
+
+	html.sfco-js body.sfco .sfco-main #order_review:not(.sfco-summary-open) > :not(.sfco-summary-toggle),
+	html.sfco-js body.sfco .sfco-main #order_review .sfco-summary-head {
+		display: none;
+	}
+
+	html.sfco-js body.sfco .sfco-main .woocommerce button.sfco-summary-toggle {
+		align-items: center;
+		background: none;
+		border: 0;
+		border-radius: 0;
+		color: var(--sfco-accent-deep);
+		cursor: pointer;
+		display: flex;
+		font: inherit;
+		font-size: 14px;
+		font-weight: 500;
+		gap: 8px;
+		margin: 0;
+		min-height: 0;
+		padding: 15px 0;
+		text-align: left;
+		width: 100%;
+	}
+
+	html.sfco-js body.sfco .sfco-main .sfco-summary-toggle .sfco-icon {
+		height: 14px;
+		transition: transform 0.2s;
+		width: 14px;
+	}
+
+	html.sfco-js body.sfco .sfco-main .sfco-summary-toggle[aria-expanded="true"] .sfco-icon {
+		transform: rotate(180deg);
+	}
+
+	html.sfco-js body.sfco .sfco-main .sfco-summary-toggle__total {
+		color: var(--sfco-ink);
+		font-size: 17px;
+		font-weight: 700;
+		margin-left: auto;
+	}
+}
+
+/* Payment: the methods as one list, the picked one tinted, its fields under its name. */
 
 body.sfco .sfco-main #payment {
 	background: none;
 	border-radius: 0;
-	margin: 24px 0 0;
+	margin-bottom: 0;
+	margin-top: 0;
 	padding: 0;
 }
 
 body.sfco .sfco-main #payment ul.payment_methods {
-	border: 0;
+	background: #fff;
+	border: 1px solid var(--sfco-rule);
+	border-radius: 10px;
 	list-style: none;
-	margin: 0 0 20px;
+	margin: 0 0 24px;
+	overflow: hidden;
 	padding: 0;
 }
 
 body.sfco .sfco-main #payment ul.payment_methods > li {
+	align-items: center;
 	background: #fff;
-	border: 1px solid var(--sfco-rule);
-	border-radius: var(--sfco-round);
-	display: block;
+	border: 0;
+	border-radius: 0;
+	border-top: 1px solid var(--sfco-rule);
+	column-gap: 12px;
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
 	list-style: none;
-	margin: 0 0 10px;
-	padding: 14px 16px;
+	margin: 0;
+	padding: 15px 16px;
 	position: relative;
 }
 
+body.sfco .sfco-main #payment ul.payment_methods > li:first-child {
+	border-top: 0;
+}
+
 body.sfco .sfco-main #payment ul.payment_methods > li:has(> input[type="radio"]:checked) {
-	border-color: var(--sfco-accent-color);
-	box-shadow: 0 0 0 1px var(--sfco-accent-color);
+	background: var(--sfco-accent-soft);
 }
 
 body.sfco .sfco-main #payment ul.payment_methods > li > input[type="radio"] {
-	margin: 0 10px 0 0;
-	vertical-align: middle;
+	margin: 0;
 }
 
 body.sfco .sfco-main #payment ul.payment_methods > li > label {
+	align-items: center;
 	cursor: pointer;
-	display: inline;
-	font-size: 16px;
-	font-weight: 600;
+	display: flex;
+	flex-wrap: wrap;
+	font-size: 15px;
+	font-weight: 500;
+	gap: 6px 8px;
 	margin: 0;
 	padding: 0;
-	vertical-align: middle;
 }
 
 body.sfco .sfco-main #payment ul.payment_methods > li > label img {
 	display: inline-block;
-	margin: 0 0 0 8px;
+	margin: 0;
 	max-height: 24px;
 	vertical-align: middle;
 	width: auto;
 }
 
+body.sfco .sfco-main #payment ul.payment_methods > li > label img:first-of-type {
+	margin-left: auto;
+}
+
 body.sfco .sfco-main #payment .payment_box {
-	background: var(--sfco-fill);
-	border-radius: var(--sfco-round);
-	color: var(--sfco-ink);
-	font-size: 15px;
-	margin: 12px 0 0;
-	padding: 12px 14px;
+	background: none;
+	border-radius: 0;
+	color: var(--sfco-soft);
+	font-size: 14px;
+	grid-column: 2;
+	margin: 10px 0 0;
+	padding: 0;
+}
+
+@media (max-width: 520px) {
+	body.sfco .sfco-main #payment .payment_box {
+		grid-column: 1 / -1;
+	}
 }
 
 body.sfco .sfco-main #payment .payment_box::before {
@@ -900,13 +1592,13 @@ body.sfco .sfco-main #payment .payment_box p:last-child {
 body.sfco .sfco-main #payment .place-order {
 	background: none;
 	margin: 0;
-	padding: 0;
+	padding: 4px 0 0;
 }
 
 body.sfco .sfco-main .woocommerce-terms-and-conditions-wrapper {
 	color: var(--sfco-soft);
-	font-size: 14px;
-	margin: 0 0 16px;
+	font-size: 13px;
+	margin: 0 0 14px;
 }
 
 body.sfco .sfco-main .woocommerce-terms-and-conditions-wrapper p {
@@ -917,10 +1609,34 @@ body.sfco .sfco-main .woocommerce-terms-and-conditions-wrapper .form-row {
 	color: var(--sfco-ink);
 }
 
+body.sfco .sfco-main .sfco-secure-note {
+	align-items: center;
+	color: var(--sfco-soft);
+	display: flex;
+	font-size: 13px;
+	gap: 6px;
+	justify-content: center;
+	margin: 14px 0 0;
+}
+
 /* The overlay WooCommerce lays over a part while it is refreshed. */
 
 body.sfco .sfco-main .blockUI.blockOverlay {
 	border-radius: var(--sfco-round);
+}
+
+/* Over the summary it takes the colour of the panel, not a white box. */
+body.sfco .sfco-main #order_review .blockUI.blockOverlay {
+	background-color: var(--sfco-fill) !important;
+}
+
+body.sfco .sfco-main .screen-reader-text {
+	clip-path: inset(50%);
+	height: 1px;
+	overflow: hidden;
+	position: absolute;
+	white-space: nowrap;
+	width: 1px;
 }
 
 /* "Order received": the order is in, what it was, where it goes and how it is paid.
@@ -1211,15 +1927,7 @@ body.sfco .sfco-button:focus-visible {
 	}
 }
 
-body.sfco .sfco-main .screen-reader-text {
-	clip-path: inset(50%);
-	height: 1px;
-	overflow: hidden;
-	position: absolute;
-	width: 1px;
-}
-
-@media (max-width: 959px) {
+@media (max-width: 999px) {
 	body.sfco .sfco-main {
 		padding: 24px 0 40px;
 	}
