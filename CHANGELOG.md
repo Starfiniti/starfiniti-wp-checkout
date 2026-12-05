@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1
+
+Found on the first live store.
+
+- Where a page builder puts a box of its own around the checkout form (Breakdance), the box spans the page. The form and the summary had both been squeezed into the left half.
+
 ## 0.2.0
 
 A new look for the checkout form, after the first live store found the old one too plain.

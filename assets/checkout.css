@@ -230,6 +230,17 @@ body.sfco .sfco-main form.checkout #order_review > div:not(:has(*)) {
 	display: none;
 }
 
+/* A page builder may put a box of its own around the form (Breakdance: .bde-woopagecheckout). The box spans the page, as the form does. */
+body.sfco .sfco-main .woocommerce > :not(form.checkout):has(form.checkout) {
+	background: none !important;
+	border: 0 !important;
+	box-shadow: none !important;
+	margin: 0 !important;
+	max-width: none !important;
+	padding: 0 !important;
+	width: auto !important;
+}
+
 @media (max-width: 999px) {
 	body.sfco .sfco-page--form .sfco-main {
 		padding-top: 0;
@@ -286,7 +297,7 @@ body.sfco .sfco-main form.checkout #order_review > div:not(:has(*)) {
 	}
 
 	/* What WooCommerce prints above the form, such as messages and the login, keeps to the left half too. */
-	body.sfco .sfco-page--form .sfco-main .woocommerce > :not(form.checkout):not(.woocommerce) {
+	body.sfco .sfco-page--form .sfco-main .woocommerce > :not(form.checkout):not(.woocommerce):not(:has(form.checkout)) {
 		margin-left: max(32px, 50% - 656px) !important;
 		margin-right: calc(50% + 56px) !important;
 	}
