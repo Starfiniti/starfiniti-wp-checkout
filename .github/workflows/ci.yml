@@ -155,7 +155,9 @@ jobs:
           wp sfco test --path="$WP"
           wp sfco mode on --path="$WP"
       - name: Place the test orders
-        run: node tests/run.mjs
+        run: |
+          npm ci
+          node tests/run.mjs
       - name: What the web server of the store wrote
         if: failure()
         run: tail -n 60 /tmp/server.log || true
