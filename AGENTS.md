@@ -12,7 +12,7 @@ Two things broke checkouts on our stores before, and this plugin exists because 
 
 1. The form is the classic WooCommerce checkout, printed by `[woocommerce_checkout]`. WooCommerce draws the fields, the order summary and the payment methods from its own templates and refreshes them with its own script.
 2. No WooCommerce template is copied. The checkout block is never touched. Layout is CSS and the hooks and filters WooCommerce documents for the classic checkout; fields are added and ordered through `woocommerce_checkout_fields`. On the page of this plugin WooCommerce draws the checkout from the templates it ships, also where a theme or a page builder replaced them (`Page::own_template_of_woocommerce`): the stylesheet is written for that markup and for no other. One exception, on purpose (decided 5. 12. 2026: delivery is a step of its own): the ways of delivery are printed by `Delivery` as tiles in the form, with the radio buttons exactly as WooCommerce prints them (name `shipping_method[i]`, `data-index`, class `shipping_method`, value), and inside the order summary only `cart/cart-shipping.php` is replaced by `templates/shipping-total.php`, one row with the price. The step comes back with every refresh as the fragment `.sfco-delivery`.
-3. The checkout works without the JavaScript of this plugin. The script opens the company fields, folds the summary on a phone and applies a code from the coupon field of the summary. It sets the class that lets the stylesheet hide and fold as its last statement; the coupon field shows only once the script set `sfco-coupon-ready`, else the coupon form of WooCommerce stays.
+3. The checkout works without the JavaScript of this plugin. The script opens the company fields, folds the summary on a phone and applies a code from the coupon field of the summary. A field WooCommerce asks for is never hidden: the company fields are asked for by the server only when their checkbox is ticked, the folded summary hides only the list of the order and the coupon field, and an error of WooCommerce opens the field it names (another checkout of ours lost orders to required fields out of sight and errors that did not say which field). It sets the class that lets the stylesheet hide and fold as its last statement; the coupon field shows only once the script set `sfco-coupon-ready`, else the coupon form of WooCommerce stays.
 4. Switched off, the store sells through its own checkout page. The same when the plugin is deactivated, when `SFCO_DISABLE` is set, and after three caught errors within an hour (`Guard`).
 5. Every hook callback runs through `Guard::call()`. An error is caught, written down, and the hook answers as if the plugin were not installed.
 6. No license, no account, no call home. The only outside request is the update check against the GitHub releases of this repository.
@@ -58,7 +58,7 @@ Found on the first real store, not guessed. Each of these has a stand-in in `tes
 - `src/FunnelKit.php` and `src/Breakdance.php` hold what the plugin tells those two, through their own filters. Neither is required.
 - `src/Updater.php` offers new GitHub releases to WordPress and checks each package against its published SHA-256 checksum before it is installed.
 - `templates/checkout.php` is the page. `templates/shipping-total.php` is the delivery row of the summary. There are no other templates.
-- `playground/setup.php` builds the demo store: two products, delivery for Slovenia, cash on delivery and bank transfer, and a classic checkout page of the store itself to fall back to.
+- `playground/setup.php` builds the demo store: two products, delivery, free delivery from 40 € and pickup for Slovenia, cash on delivery and bank transfer, and a classic checkout page of the store itself to fall back to.
 - `tests/checks.php` runs inside a real WordPress. `tests/run.mjs` starts the demo store in WordPress Playground for the asked WooCommerce version and then buys over HTTP, without JavaScript. `tests/helper.php` is a must-use plugin of the test store only.
 
 ## Conventions
@@ -80,7 +80,7 @@ Found on the first real store, not guessed. Each of these has a stand-in in `tes
 ## Putting it on a store
 
 1. Run `wp sfco test` with the mode `off`. It tells whether the checkout page of the store itself sells. That page is what the store falls back to, so it has to work before this checkout goes on.
-2. `wp sfco mode preview`, open the preview link, place a test order with every payment method of the store. The checkout plugin of the store keeps serving everybody else.
+2. `wp sfco mode preview`, open the preview link, place a test order with every payment method of the store, with every way of delivery (pickup too) and with the express buttons (Apple Pay, Google Pay) where the store shows them. Then read the orders: the billing address is whole. The checkout plugin of the store keeps serving everybody else.
 3. `wp sfco mode on`. The checkout plugin that was there before may stay switched on for a while. When it goes, it is only deactivated, never deleted.
 4. `wp sfco test` again, and after every WooCommerce update.
 

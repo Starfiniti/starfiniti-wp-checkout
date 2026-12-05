@@ -1439,7 +1439,9 @@ body.sfco .sfco-main .sfco-coupon__note > * {
 	margin: 0;
 }
 
-/* On a narrow screen the summary folds into a bar with the total. Only where the script opens it again. */
+/* On a narrow screen the summary folds into a bar with the total. Only where the script opens it again. What folds
+   is the list of the order and the coupon field: what other plugins print into the order box stays in sight, as a
+   field of theirs might be required. */
 
 @media (max-width: 999px) {
 	html.sfco-js body.sfco .sfco-main #order_review {
@@ -1451,7 +1453,8 @@ body.sfco .sfco-main .sfco-coupon__note > * {
 		padding-bottom: 20px;
 	}
 
-	html.sfco-js body.sfco .sfco-main #order_review:not(.sfco-summary-open) > :not(.sfco-summary-toggle),
+	html.sfco-js body.sfco .sfco-main #order_review:not(.sfco-summary-open) > table.woocommerce-checkout-review-order-table,
+	html.sfco-js body.sfco .sfco-main #order_review:not(.sfco-summary-open) > .sfco-coupon,
 	html.sfco-js body.sfco .sfco-main #order_review .sfco-summary-head {
 		display: none;
 	}

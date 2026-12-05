@@ -4,6 +4,7 @@
  * - Opens the company fields when "Invoice to a company" is ticked.
  * - Folds the order summary on a phone, with the total on the bar that opens it.
  * - Applies a coupon from the field in the summary, the way the coupon form of WooCommerce does.
+ * - Opens what an error of WooCommerce points at, so a buyer never has to fix a field out of sight.
  *
  * Everything here is optional. Without this file the company fields are simply visible, the summary is open and the
  * coupon form of WooCommerce stays above the checkout. The class that lets the stylesheet hide and fold is set last,
@@ -79,6 +80,35 @@
 		count();
 	}
 
+	// WooCommerce puts its errors at the top of the form, each naming its field in data-id. A field the script folded
+	// away (the company fields, the order box on a phone) is opened, so the buyer sees what to fix.
+	function errors() {
+		var form = document.querySelector( 'form.checkout' );
+
+		if ( ! form || ! window.MutationObserver ) {
+			return;
+		}
+
+		new window.MutationObserver( function () {
+			var named = form.querySelectorAll( '.woocommerce-NoticeGroup [data-id]' );
+
+			for ( var i = 0; i < named.length; i++ ) {
+				var field = document.getElementById( named[ i ].getAttribute( 'data-id' ) );
+				var company = document.getElementById( 'sfco_company_invoice' );
+				var box = field ? field.closest( '#order_review' ) : null;
+
+				if ( field && company && ! company.checked && field.closest( '.sfco-company-field' ) ) {
+					company.checked = true;
+					company.dispatchEvent( new window.Event( 'change' ) );
+				}
+
+				if ( box && ! box.classList.contains( 'sfco-summary-open' ) && box.querySelector( '.sfco-summary-toggle' ) ) {
+					box.querySelector( '.sfco-summary-toggle' ).click();
+				}
+			}
+		} ).observe( form, { childList: true } );
+	}
+
 	// Runs once the scripts of WooCommerce, printed in the same place, have set their parameters.
 	function coupon() {
 		var box = document.querySelector( '.sfco-coupon' );
@@ -142,6 +172,7 @@
 
 	company();
 	summary();
+	errors();
 
 	if ( 'loading' === document.readyState ) {
 		document.addEventListener( 'DOMContentLoaded', coupon );

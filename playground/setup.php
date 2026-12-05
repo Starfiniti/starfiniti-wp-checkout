@@ -112,6 +112,16 @@ if ( ! WC_Shipping_Zones::get_zones() ) {
 			'min_amount' => '40',
 		)
 	);
+
+	$sfco_pickup = $sfco_zone->add_shipping_method( 'local_pickup' );
+	update_option(
+		'woocommerce_local_pickup_' . $sfco_pickup . '_settings',
+		array(
+			'title'      => 'Pickup in the shop',
+			'tax_status' => 'none',
+			'cost'       => '',
+		)
+	);
 }
 
 foreach ( array( 'sfco-small' => array( 'Skodelica Češnja', '19.90' ), 'sfco-large' => array( 'Namizna svetilka', '45.00' ) ) as $sfco_sku => $sfco_data ) {

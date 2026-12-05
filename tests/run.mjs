@@ -281,7 +281,7 @@ async function checkoutChecks( shop ) {
 	check( 'steps: contact, delivery and payment, in this order', at( 'sfco-step--contact' ) > 0 && at( 'sfco-step--contact' ) < at( 'sfco-step--delivery' ) && at( 'sfco-step--delivery' ) < at( 'sfco-step--payment' ) );
 	check( 'steps: the e-mail address comes first, the delivery before the name', at( 'id="billing_email"' ) > 0 && at( 'id="billing_email"' ) < at( 'class="form-row sfco-delivery"' ) && at( 'class="form-row sfco-delivery"' ) < at( 'id="billing_first_name"' ) );
 	check( 'steps: the payment follows the summary inside the form', at( 'id="order_review"' ) < at( 'id="payment"' ) && at( 'id="payment"' ) < html.indexOf( '</form>', at( 'name="checkout"' ) ) );
-	check( 'delivery: the way of delivery is offered once, in the delivery step, as WooCommerce names it', ( html.match( /name="shipping_method\[0\]"/g ) || [] ).length === 1 && /class="form-row sfco-delivery"[^>]*>(?:(?!<\/form>)[\s\S])*?<input type="radio" name="shipping_method\[0\]" data-index="0" id="shipping_method_0_flat_rate\d+" value="flat_rate:\d+" class="shipping_method" checked="checked"/.test( html ) );
+	check( 'delivery: the ways of delivery are offered once, in the delivery step, as WooCommerce names them', ( html.match( /name="shipping_method\[0\]"/g ) || [] ).length === 2 && /value="local_pickup:\d+" class="shipping_method"/.test( html ) &&/class="form-row sfco-delivery"[^>]*>(?:(?!<\/form>)[\s\S])*?<input type="radio" name="shipping_method\[0\]" data-index="0" id="shipping_method_0_flat_rate\d+" value="flat_rate:\d+" class="shipping_method" checked="checked"/.test( html ) );
 	check( 'delivery: the summary keeps one row with the price', ( html.match( /sfco-shipping-total/g ) || [] ).length === 1 );
 	check( 'delivery: it says how much is left to free delivery', /class="sfco-free"[\s\S]*?20\.10/.test( html ) );
 	check( 'summary: a picture with the quantity for each product, and a coupon field', html.includes( 'class="sfco-thumb"' ) && html.includes( 'class="sfco-thumb__quantity"' ) && html.includes( 'id="sfco-coupon-code"' ) );
@@ -318,6 +318,7 @@ async function checkoutChecks( shop ) {
 
 	check( 'order: it is in the store, paid on delivery, with delivery added', order.id > 0 && order.payment === 'cod' && [ 'processing', 'on-hold' ].includes( order.status ) && Number( order.total ) === 23.8 && Number( order.shipping ) === 3.9, order );
 	check( 'order: letters with carons arrive whole', order.city === 'Žalec', order.city );
+	check( 'order: the billing address arrives whole, as the buyer typed it', order.first === 'Živa' && order.last === 'Čižmek' && order.street === 'Šmartinska cesta 5' && order.postcode === '3310' && order.country === 'SI' && order.phone === '041000000' && order.email === 'ziva@example.com' && order.method === 'flat_rate', order );
 	check( 'order: a person leaves no company behind', order.company === '' && order.flag === '' && order.vat === '', order );
 	check( 'received: the "order received" page is the page of the plugin', first.received?.status === 200 && bodyClass( first.received.text ).includes( ' sfco-received ' ) && first.received.text.includes( 'woocommerce-order' ) && first.received.text.includes( String( order.id ) ), first.received?.status );
 	check( 'received: it offers no way back to a cart that is empty now', ! first.received?.text.includes( 'class="sfco-back"' ) );
@@ -357,10 +358,46 @@ async function checkoutChecks( shop ) {
 	// 6. A larger cart: free delivery is offered, as the store set it.
 	const large = await buy( shop, buyer(), { product: shop.large } );
 
-	check( 'delivery: what the store offers for a cart shows in the delivery step', large.page.text.includes( 'free_shipping' ) && ! first.page.text.includes( 'free_shipping' ) && ( large.page.text.match( /name="shipping_method\[0\]"/g ) || [] ).length === 2 );
+	check( 'delivery: what the store offers for a cart shows in the delivery step', large.page.text.includes( 'free_shipping' ) && ! first.page.text.includes( 'free_shipping' ) && ( large.page.text.match( /name="shipping_method\[0\]"/g ) || [] ).length === 3 );
 	check( 'delivery: free delivery is said to be free', large.page.text.includes( 'sfco-free sfco-free--done' ) );
 
-	// 6b. Beside a checkout plugin that takes the checkout page over and a page builder that replaces a
+	// 6a. What broke other checkouts of ours: a required field the buyer could not see, an error that did not say
+	//     which field, orders without a billing address. WooCommerce asks for the billing address with every way of
+	//     delivery, pickup too, and its fields stay in sight.
+	const asked = [ ...html.matchAll( /<p class="form-row ([^"]*)" id="(\w+)_field"/g ) ].filter( ( [ , classes ] ) => ` ${ classes } `.includes( ' validate-required ' ) );
+
+	check( 'fields: no field WooCommerce asks for is one the plugin hides', asked.length >= 6 && asked.every( ( [ , classes ] ) => ! classes.includes( 'sfco-company-field' ) ), asked.map( ( found ) => found[ 2 ] ) );
+
+	const counted = ( await helper( 'order' ) ).count;
+	const blank = await buy( shop, buyer( { billing_address_1: '', billing_postcode: '' } ) );
+	const told = String( blank.answer.messages || '' );
+	const named = [ ...told.matchAll( /data-id="([^"]+)"/g ) ].map( ( found ) => found[ 1 ] );
+
+	check( 'fields: a form without the address is refused, and the refusal names each missing field', blank.answer.result === 'failure' && /Street address/.test( told ) && /Postcode/.test( told ), told );
+	check( 'fields: each error points at a field the buyer sees in the form', named.length >= 2 && named.every( ( id ) => html.includes( `id="${ id }"` ) && ! new RegExp( `class="[^"]*sfco-company-field[^"]*" id="${ id }_field"` ).test( html ) ), named );
+	check( 'fields: a refused form makes no order', ( await helper( 'order' ) ).count === counted );
+
+	const pickup = html.match( /value="(local_pickup:\d+)"/ )?.[ 1 ] ?? '';
+	const collected = await buy( shop, buyer( { 'shipping_method[0]': pickup, billing_phone: '+386 41 123 456' } ) );
+	const picked = await helper( 'order' );
+
+	check( 'pickup: the order is accepted without a delivery charge and keeps the whole billing address', collected.answer.result === 'success' && picked.method === 'local_pickup' && Number( picked.shipping ) === 0 && picked.street === 'Šmartinska cesta 5' && picked.postcode === '3310' && picked.city === 'Žalec' && picked.phone.replace( /\D/g, '' ) === '38641123456', { answer: collected.answer, picked } );
+
+	const nothing = await buy( shop, buyer( { 'shipping_method[0]': pickup, billing_address_1: '', billing_city: '' } ) );
+
+	check( 'pickup: without the address the refusal names the fields, as with delivery', nothing.answer.result === 'failure' && /Street address/.test( String( nothing.answer.messages ) ) && /Town \/ City/.test( String( nothing.answer.messages ) ), nothing.answer );
+
+	// 6b. A browser whose scripts failed sends the form to the checkout page itself. WooCommerce takes it there too.
+	const bare = visitor();
+
+	await bare.get( `/?add-to-cart=${ shop.small }` );
+
+	const bareForm = await bare.open( shop.checkout );
+	const bareSent = await bare.post( shop.checkout, { ...buyer( { payment_method: 'bacs' } ), woocommerce_checkout_place_order: 'Place order', 'woocommerce-process-checkout-nonce': nonce( bareForm.text ), _wp_http_referer: shop.checkout } );
+
+	check( 'no script: the form sent to the page itself places the order and leads to "order received"', [ 301, 302, 303 ].includes( bareSent.status ) && /order-received/.test( bareSent.location ) && ( await helper( 'order' ) ).count === counted + 2, `${ bareSent.status } ${ bareSent.location } ${ bareSent.text.replace( /<[^>]*>/g, ' ' ).replace( /\s+/g, ' ' ).slice( 0, 400 ) }` );
+
+	// 6c. Beside a checkout plugin that takes the checkout page over and a page builder that replaces a
 	//     WooCommerce template and draws every page ahead of time. Both are stand-ins, see tests/helper.php.
 	await helper( 'fakes&on=1' );
 	const beside = await buy( shop, buyer() );
@@ -444,6 +481,8 @@ function fileChecks() {
 	check( 'styles: a box a theme or a page builder puts around the order is dissolved too', /form\.checkout > :has\(> #order_review\) \{\s*display: contents;/.test( styles ) );
 	check( 'styles: everything else in the form keeps to the left half, whatever plugins print', /form\.checkout > \*,\s*body\.sfco \.sfco-page--form \.sfco-main form\.checkout > :has\(> #order_review\) > \* \{\s*grid-column: 1;/.test( styles ) );
 	check( 'styles: a box a page builder puts around the form spans the page, only what is printed beside the form keeps to the left half', /\.woocommerce > :not\(form\.checkout\):has\(form\.checkout\) \{[^}]*margin: 0 !important;[^}]*max-width: none !important;/.test( styles ) && /\.woocommerce > :not\(form\.checkout\):not\(\.woocommerce\):not\(:has\(form\.checkout\)\) \{\s*margin-left:/.test( styles ) );
+	check( 'styles: on a phone only the list of the order and the coupon field fold, what other plugins print stays in sight', styles.includes( '#order_review:not(.sfco-summary-open) > table.woocommerce-checkout-review-order-table,' ) && styles.includes( '#order_review:not(.sfco-summary-open) > .sfco-coupon,' ) && ! /#order_review:not\(\.sfco-summary-open\) > :not\(/.test( styles ) );
+	check( 'script: an error of WooCommerce opens the field it names where the script folded it', script.includes( "'.woocommerce-NoticeGroup [data-id]'" ) && script.includes( "closest( '.sfco-company-field' )" ) && script.includes( "closest( '#order_review' )" ) );
 	check( 'styles: two columns only on a wide screen, the summary first on a narrow one', /@media \(min-width: 1000px\) \{[\s\S]*?form\.checkout \{\s*align-items: start;\s*display: grid;/.test( styles ) && /@media \(max-width: 999px\) \{[\s\S]*?#order_review \{[^}]*order: -1;/.test( styles ) );
 	check( 'styles: the radio buttons of the delivery tiles stay in the form, out of sight', /\.sfco-rate > input\[type="radio"\] \{\s*clip-path: inset\(50%\) !important;/.test( styles ) );
 	check( 'styles: every rule is for the page of the plugin only', styles.replace( /\/\*[\s\S]*?\*\//g, '' ).split( '}' ).map( ( rule ) => rule.split( '{' )[ 0 ].trim() ).filter( ( selector ) => selector && ! selector.startsWith( '@media' ) && ! selector.startsWith( '@container' ) ).every( ( selector ) => selector.split( ',' ).every( ( part ) => /^\s*(:where\(body\.sfco\)|(html\.sfco-js )?body\.sfco\b)/.test( part ) ) ) );

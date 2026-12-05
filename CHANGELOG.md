@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.2
+
+What broke another checkout of ours, kept out of this one: a required field the buyer could not see, and an error that did not say which field.
+
+- On a phone the folded summary hides only the list of the order and the coupon field. What other plugins print into the order box stays in sight, as a field of theirs may be required.
+- An error of WooCommerce opens the field it names where the script folded it: the company fields, the order box on a phone.
+- Checks: the billing address arrives whole in the order, with delivery and with pickup; a missing address is refused with the name of each field, and each error points at a field the buyer sees; no field WooCommerce asks for is one the plugin hides; a form sent without any script places the order too.
+
 ## 0.2.1
 
 Found on the first live store.
