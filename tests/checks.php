@@ -270,7 +270,9 @@ $sfco_mail = static function ( WC_Order $order, bool $to_admin = false, bool $pl
 $sfco_cid  = Upn::cid( $sfco_order->get_id() );
 $sfco_body = $sfco_mail( $sfco_order );
 $sfco_check( 'upn: the e-mail to the buyer of a bank transfer that waits for the payment shows the code as a picture inside the message', str_contains( $sfco_body, '<img src="cid:' . $sfco_cid . '"' ) && 1 === substr_count( $sfco_body, 'cid:' ), $sfco_body );
-$sfco_check( 'upn: the e-mail to the store, a plain text e-mail and the e-mail of a paid order get no code', '' === $sfco_mail( $sfco_order, true ) . $sfco_mail( $sfco_order, false, true ) . $sfco_mail( $sfco_paid ) );
+// WooCommerce prints the bank account at the same place where the gateway is loaded: only the code counts.
+$sfco_none = static fn( string $mail ): bool => ! str_contains( $mail, 'cid:' ) && ! str_contains( $mail, __( 'Pay with your banking app', 'starfiniti-checkout' ) );
+$sfco_check( 'upn: the e-mail to the store, a plain text e-mail and the e-mail of a paid order get no code', $sfco_none( $sfco_mail( $sfco_order, true ) . $sfco_mail( $sfco_order, false, true ) . $sfco_mail( $sfco_paid ) ) );
 
 require_once ABSPATH . WPINC . '/PHPMailer/PHPMailer.php';
 require_once ABSPATH . WPINC . '/PHPMailer/Exception.php';
@@ -292,7 +294,7 @@ $sfco_check( 'upn: the picture is part of the message, not an attachment of it',
 $sfco_forged = $sfco_send( '<img src="cid:sfco-upn-' . $sfco_order->get_id() . '-' . str_repeat( '0', 20 ) . '">' );
 $sfco_check( 'upn: a message somebody else wrote cannot ask for the code of an order', array() === $sfco_forged->getAttachments() && array() === $sfco_send( 'Order ' . $sfco_order->get_id() )->getAttachments() );
 update_option( 'woocommerce_bacs_accounts', array( array( 'account_name' => 'Demo', 'iban' => 'HR1210010051863000160' ) ) );
-$sfco_check( 'upn: a store without a Slovenian account puts no code in the e-mail', '' === $sfco_mail( $sfco_order ) && array() === $sfco_send( '<img src="cid:' . $sfco_cid . '">' )->getAttachments() );
+$sfco_check( 'upn: a store without a Slovenian account puts no code in the e-mail', $sfco_none( $sfco_mail( $sfco_order ) ) && array() === $sfco_send( '<img src="cid:' . $sfco_cid . '">' )->getAttachments() );
 $sfco_order->delete( true );
 
 if ( false === $sfco_accounts ) {
