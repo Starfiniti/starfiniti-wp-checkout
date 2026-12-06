@@ -24,8 +24,74 @@ final class Upn {
 	// ECI assignment number of ISO 8859-2.
 	private const ECI = 4;
 
+	// Pixels per module of the picture in the e-mail: 85 modules with the border, 510 pixels, shown at 220.
+	private const EMAIL_SCALE = 6;
+
 	public function register(): void {
 		add_action( 'woocommerce_thankyou_bacs', array( $this, 'thankyou' ), 20 );
+		add_action( 'woocommerce_email_before_order_table', array( $this, 'email' ), 20, 3 );
+		add_action( 'phpmailer_init', array( $this, 'embed' ), PHP_INT_MAX );
+	}
+
+	/**
+	 * Prints the code in the e-mail to the buyer of an order that waits for a bank transfer, after the bank account
+	 * WooCommerce lists there. The picture travels inside the message and is named by a Content-ID that only this
+	 * store can make, so no address on the web shows the name and the address of the buyer.
+	 *
+	 * @param mixed $order         Order of the e-mail.
+	 * @param mixed $sent_to_admin Whether the e-mail goes to the store.
+	 * @param mixed $plain_text    Whether the e-mail is plain text.
+	 */
+	public function email( $order, $sent_to_admin = false, $plain_text = false ): void {
+		Guard::call(
+			static function () use ( $order, $sent_to_admin, $plain_text ): void {
+				if ( $sent_to_admin || $plain_text || ! $order instanceof \WC_Order || 'bacs' !== $order->get_payment_method() || ! $order->has_status( array( 'on-hold', 'pending' ) ) || ! Mode::active() ) {
+					return;
+				}
+
+				if ( '' === self::text( $order ) || ! function_exists( 'gzcompress' ) ) {
+					return;
+				}
+
+				$text = 'margin:0 0 16px;';
+				echo '<h2>' . esc_html__( 'Pay with your banking app', 'starfiniti-checkout' ) . '</h2>';
+				echo '<p style="' . esc_attr( $text ) . '">' . esc_html__( 'Scan the code in the app of your bank. The account, the amount and the reference fill in by themselves.', 'starfiniti-checkout' ) . '</p>';
+				echo '<p style="' . esc_attr( $text . 'margin-bottom:32px;' ) . '"><img src="cid:' . esc_attr( self::cid( $order->get_id() ) ) . '" width="220" height="220" alt="' . esc_attr__( 'UPN QR code', 'starfiniti-checkout' ) . '" style="display:block;width:220px;height:220px;border:0;outline:none;text-decoration:none;"></p>';
+			}
+		);
+	}
+
+	/**
+	 * Puts the picture of the code into a message that names it, just before the message is sent.
+	 *
+	 * @param mixed $mailer PHPMailer of WordPress.
+	 */
+	public function embed( $mailer ): void {
+		Guard::call(
+			static function () use ( $mailer ): void {
+				if ( ! $mailer instanceof \PHPMailer\PHPMailer\PHPMailer || ! preg_match_all( '/cid:(sfco-upn-(\d+)-([0-9a-f]{20}))/', (string) $mailer->Body, $found, PREG_SET_ORDER ) ) {
+					return;
+				}
+
+				foreach ( array_column( $found, null, 1 ) as $named ) {
+					$order = hash_equals( self::cid( (int) $named[2] ), $named[1] ) ? wc_get_order( (int) $named[2] ) : null;
+					$text  = $order instanceof \WC_Order ? self::text( $order ) : '';
+					$png   = '' !== $text ? QrCode::png( QrCode::matrix( $text, self::ECI, self::VERSION ), self::EMAIL_SCALE ) : '';
+
+					if ( '' !== $png ) {
+						$mailer->addStringEmbeddedImage( $png, $named[1], 'upn-qr.png', 'base64', 'image/png' );
+					}
+				}
+			}
+		);
+	}
+
+	/**
+	 * Content-ID of the picture of an order. The keyed hash keeps a message somebody else wrote (a contact form that
+	 * sends a copy to its sender) from asking for the code of an order that is not theirs.
+	 */
+	public static function cid( int $order_id ): string {
+		return 'sfco-upn-' . $order_id . '-' . substr( hash_hmac( 'sha256', 'sfco-upn-' . $order_id, wp_salt( 'auth' ) ), 0, 20 );
 	}
 
 	/**

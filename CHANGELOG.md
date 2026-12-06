@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.4
+
+- The e-mail to the buyer of an order that waits for a bank transfer shows the UPN QR too, after the bank account WooCommerce lists there. The code is a PNG inside the message, under a Content-ID only the store can make. No address on the web shows it, as it carries the name and the address of the buyer. The e-mail to the store, a plain text e-mail and the e-mail of a paid order get none.
+- Checks: the PNG module by module; the picture is part of the message and carries the code of its order; a message somebody else wrote cannot ask for the code of an order; the e-mail of a test order read back the way a bank app reads it, the same record as on "order received".
+
 ## 0.2.3
 
 - "Order received" of an order paid by bank transfer shows a UPN QR under the bank account, while the order waits for the payment. The bank app of the buyer reads the account, the amount, the reference (SI00 and the number of the order) and the purpose from it. The code follows the technical standard UPN QR of the Bank Association of Slovenia (version 15, level M, ISO 8859-2 under ECI 4) and is drawn on the server as SVG, without a library or a service outside. Only a store with a Slovenian account gets one.

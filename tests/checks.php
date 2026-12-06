@@ -218,6 +218,83 @@ try {
 	$sfco_more = false;
 }
 $sfco_check( 'upn: the longest record the standard allows fits version 15, one character more does not', 77 === $sfco_size && ! $sfco_more, $sfco_size );
+
+// UPN QR in the e-mail: a PNG inside the message, named by a Content-ID only the store can make.
+$sfco_matrix = QrCode::matrix( 'UPNQR', 4, 15 );
+$sfco_png    = QrCode::png( $sfco_matrix, 6 );
+$sfco_head   = array();
+$sfco_data   = '';
+$sfco_whole  = "\x89PNG\r\n\x1a\n" === substr( $sfco_png, 0, 8 );
+$sfco_types  = array();
+for ( $sfco_at = 8; $sfco_at + 12 <= strlen( $sfco_png ); ) {
+	$sfco_length  = unpack( 'N', substr( $sfco_png, $sfco_at, 4 ) )[1];
+	$sfco_type    = substr( $sfco_png, $sfco_at + 4, 4 );
+	$sfco_chunk   = substr( $sfco_png, $sfco_at + 8, $sfco_length );
+	$sfco_whole   = $sfco_whole && unpack( 'N', substr( $sfco_png, $sfco_at + 8 + $sfco_length, 4 ) )[1] === crc32( $sfco_type . $sfco_chunk );
+	$sfco_types[] = $sfco_type;
+	if ( 'IHDR' === $sfco_type ) {
+		$sfco_head = unpack( 'Nwidth/Nheight/Cdepth/Ccolour/Ccompression/Cfilter/Cinterlace', $sfco_chunk );
+	} elseif ( 'IDAT' === $sfco_type ) {
+		$sfco_data .= $sfco_chunk;
+	}
+	$sfco_at += 12 + $sfco_length;
+}
+$sfco_raw    = (string) gzuncompress( $sfco_data );
+$sfco_stride = 1 + intdiv( 510 + 7, 8 );
+$sfco_same   = strlen( $sfco_raw ) === 510 * $sfco_stride;
+for ( $sfco_y = -4; $sfco_same && $sfco_y < 81; $sfco_y++ ) {
+	for ( $sfco_x = -4; $sfco_x < 81; $sfco_x++ ) {
+		// The pixel in the middle of the module: a bit of 0 is black.
+		$sfco_px   = ( $sfco_x + 4 ) * 6 + 3;
+		$sfco_line = ( ( $sfco_y + 4 ) * 6 + 3 ) * $sfco_stride;
+		$sfco_dark = 0 === ( ( ord( $sfco_raw[ $sfco_line + 1 + intdiv( $sfco_px, 8 ) ] ) >> ( 7 - $sfco_px % 8 ) ) & 1 );
+		$sfco_same = $sfco_same && "\0" === $sfco_raw[ $sfco_line ] && $sfco_dark === ( $sfco_x >= 0 && $sfco_x < 77 && $sfco_y >= 0 && $sfco_y < 77 && $sfco_matrix[ $sfco_y ][ $sfco_x ] );
+	}
+}
+$sfco_check( 'upn: the PNG for the e-mail is whole, one bit per pixel in grey, its checksums right', $sfco_whole && array( 'IHDR', 'IDAT', 'IEND' ) === $sfco_types && 510 === ( $sfco_head['width'] ?? 0 ) && 510 === $sfco_head['height'] && 1 === $sfco_head['depth'] && 0 === $sfco_head['colour'] && 0 === $sfco_head['interlace'], $sfco_head );
+$sfco_check( 'upn: the PNG shows every module of the code, with the white border of four modules', $sfco_same );
+
+update_option( 'woocommerce_bacs_accounts', array( array( 'account_name' => 'Checkout Demo d.o.o.', 'iban' => 'SI56 0203 6025 3863 406' ) ) );
+$sfco_order->set_payment_method( 'bacs' );
+$sfco_order->set_billing_email( 'ziva@example.com' );
+// Saved as it is, pending: a change of status saved would send the e-mails of WooCommerce.
+$sfco_order->save();
+$sfco_order->set_status( 'on-hold' );
+$sfco_paid = clone $sfco_order;
+$sfco_paid->set_status( 'processing' );
+$sfco_mail = static function ( WC_Order $order, bool $to_admin = false, bool $plain = false ): string {
+	ob_start();
+	do_action( 'woocommerce_email_before_order_table', $order, $to_admin, $plain, null );
+	return (string) ob_get_clean();
+};
+$sfco_cid  = Upn::cid( $sfco_order->get_id() );
+$sfco_body = $sfco_mail( $sfco_order );
+$sfco_check( 'upn: the e-mail to the buyer of a bank transfer that waits for the payment shows the code as a picture inside the message', str_contains( $sfco_body, '<img src="cid:' . $sfco_cid . '"' ) && 1 === substr_count( $sfco_body, 'cid:' ), $sfco_body );
+$sfco_check( 'upn: the e-mail to the store, a plain text e-mail and the e-mail of a paid order get no code', '' === $sfco_mail( $sfco_order, true ) . $sfco_mail( $sfco_order, false, true ) . $sfco_mail( $sfco_paid ) );
+
+require_once ABSPATH . WPINC . '/PHPMailer/PHPMailer.php';
+require_once ABSPATH . WPINC . '/PHPMailer/Exception.php';
+$sfco_send = static function ( string $body ): PHPMailer\PHPMailer\PHPMailer {
+	$mailer = new PHPMailer\PHPMailer\PHPMailer( true );
+	$mailer->isHTML( true );
+	$mailer->Body = $body; // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
+	do_action_ref_array( 'phpmailer_init', array( &$mailer ) );
+	return $mailer;
+};
+$sfco_sent   = $sfco_send( '<p>' . $sfco_body . $sfco_body . '</p>' );
+$sfco_inline = array_values( array_filter( $sfco_sent->getAttachments(), static fn( $file ) => 'inline' === $file[6] ) );
+$sfco_check( 'upn: the message carries the picture once, under the Content-ID it names, the code of the order', 1 === count( $sfco_inline ) && $sfco_cid === $sfco_inline[0][7] && 'image/png' === $sfco_inline[0][4] && QrCode::png( QrCode::matrix( Upn::text( $sfco_order ), 4, 15 ), 6 ) === $sfco_inline[0][0], array_map( static fn( $file ) => array( $file[2], $file[4], $file[6], $file[7] ), $sfco_inline ) );
+$sfco_sent->setFrom( 'store@example.com' );
+$sfco_sent->addAddress( 'ziva@example.com' );
+$sfco_sent->preSend();
+$sfco_mime = $sfco_sent->getSentMIMEMessage();
+$sfco_check( 'upn: the picture is part of the message, not an attachment of it', str_contains( $sfco_mime, 'multipart/related' ) && str_contains( $sfco_mime, 'Content-ID: <' . $sfco_cid . '>' ) && str_contains( $sfco_mime, 'Content-Disposition: inline' ) );
+$sfco_forged = $sfco_send( '<img src="cid:sfco-upn-' . $sfco_order->get_id() . '-' . str_repeat( '0', 20 ) . '">' );
+$sfco_check( 'upn: a message somebody else wrote cannot ask for the code of an order', array() === $sfco_forged->getAttachments() && array() === $sfco_send( 'Order ' . $sfco_order->get_id() )->getAttachments() );
+update_option( 'woocommerce_bacs_accounts', array( array( 'account_name' => 'Demo', 'iban' => 'HR1210010051863000160' ) ) );
+$sfco_check( 'upn: a store without a Slovenian account puts no code in the e-mail', '' === $sfco_mail( $sfco_order ) && array() === $sfco_send( '<img src="cid:' . $sfco_cid . '">' )->getAttachments() );
+$sfco_order->delete( true );
+
 if ( false === $sfco_accounts ) {
 	delete_option( 'woocommerce_bacs_accounts' );
 } else {

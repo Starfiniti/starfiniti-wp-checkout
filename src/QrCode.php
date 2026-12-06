@@ -107,6 +107,57 @@ final class QrCode {
 		);
 	}
 
+	/**
+	 * The code as a PNG of one bit per pixel, with the white border of four modules, for an e-mail: mail programs
+	 * show no SVG. Empty when PHP has no zlib to compress it with.
+	 *
+	 * @param array<int, array<int, bool>> $matrix Modules from matrix().
+	 * @param int                          $scale  Pixels per module.
+	 */
+	public static function png( array $matrix, int $scale ): string {
+		if ( ! function_exists( 'gzcompress' ) || $scale < 1 ) {
+			return '';
+		}
+
+		$size  = count( $matrix );
+		$side  = ( $size + 8 ) * $scale;
+		$bytes = intdiv( $side + 7, 8 );
+		$white = "\0" . str_repeat( "\xFF", $bytes );
+		$raw   = '';
+
+		for ( $y = -4; $y < $size + 4; $y++ ) {
+			if ( $y < 0 || $y >= $size ) {
+				$raw .= str_repeat( $white, $scale );
+				continue;
+			}
+
+			// A bit of 1 is white, of 0 black. Each line starts with filter type 0, the bytes as they are.
+			$bits = '';
+
+			for ( $x = -4; $x < $size + 4; $x++ ) {
+				$bits .= str_repeat( $x >= 0 && $x < $size && $matrix[ $y ][ $x ] ? '0' : '1', $scale );
+			}
+
+			$line = "\0";
+
+			foreach ( str_split( str_pad( $bits, $bytes * 8, '1' ), 8 ) as $byte ) {
+				$line .= chr( (int) bindec( $byte ) );
+			}
+
+			$raw .= str_repeat( $line, $scale );
+		}
+
+		// Width, height, one bit per pixel, greyscale, deflate, filters of type 0 to 4, not interlaced.
+		return "\x89PNG\r\n\x1a\n"
+			. self::chunk( 'IHDR', pack( 'NNCCCCC', $side, $side, 1, 0, 0, 0, 0 ) )
+			. self::chunk( 'IDAT', (string) gzcompress( $raw, 9 ) )
+			. self::chunk( 'IEND', '' );
+	}
+
+	private static function chunk( string $type, string $data ): string {
+		return pack( 'N', strlen( $data ) ) . $type . $data . pack( 'N', crc32( $type . $data ) );
+	}
+
 	private function __construct( int $version ) {
 		if ( $version < 1 || $version > 40 ) {
 			throw new \InvalidArgumentException( 'A QR version is 1 to 40.' );

@@ -15,6 +15,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { request as httpRequest } from 'node:http';
 import { request as httpsRequest } from 'node:https';
 import { resolve } from 'node:path';
+import { inflateSync } from 'node:zlib';
 import jsQR from 'jsqr';
 
 const external = process.env.SFCO_TEST_URL?.replace( /\/$/, '' );
@@ -178,6 +179,49 @@ function upnRecord( html ) {
 	const code = jsQR( pixels, width, width );
 
 	return code ? { found: true, version: code.version, eci: code.chunks.find( ( chunk ) => chunk.type === 'eci' )?.assignmentNumber, fields: new TextDecoder( 'iso-8859-2' ).decode( Uint8Array.from( code.binaryData ) ).split( '\n' ) } : { found: true, decoded: false };
+}
+
+// Reads the UPN QR of a picture in an e-mail: a PNG in grey, unfiltered lines, as QrCode::png() writes it.
+function pngRecord( base64 ) {
+	const png = Buffer.from( base64 || '', 'base64' );
+	let width = 0;
+	let depth = 0;
+	const data = [];
+
+	for ( let at = 8; at + 12 <= png.length; ) {
+		const length = png.readUInt32BE( at );
+		const type = png.toString( 'latin1', at + 4, at + 8 );
+
+		if ( type === 'IHDR' ) {
+			width = png.readUInt32BE( at + 8 );
+			depth = png[ at + 16 ];
+		} else if ( type === 'IDAT' ) {
+			data.push( png.subarray( at + 8, at + 8 + length ) );
+		}
+
+		at += 12 + length;
+	}
+
+	if ( ! width || depth !== 1 ) {
+		return { found: false };
+	}
+
+	const raw = inflateSync( Buffer.concat( data ) );
+	const stride = 1 + Math.ceil( width / 8 );
+	const pixels = new Uint8ClampedArray( width * width * 4 ).fill( 255 );
+
+	for ( let y = 0; y < width; y++ ) {
+		for ( let x = 0; x < width; x++ ) {
+			if ( ! ( ( raw[ y * stride + 1 + ( x >> 3 ) ] >> ( 7 - ( x & 7 ) ) ) & 1 ) ) {
+				const i = ( y * width + x ) * 4;
+				pixels[ i ] = pixels[ i + 1 ] = pixels[ i + 2 ] = 0;
+			}
+		}
+	}
+
+	const code = jsQR( pixels, width, width );
+
+	return code ? { found: true, width, version: code.version, eci: code.chunks.find( ( chunk ) => chunk.type === 'eci' )?.assignmentNumber, fields: new TextDecoder( 'iso-8859-2' ).decode( Uint8Array.from( code.binaryData ) ).split( '\n' ) } : { found: true, width, decoded: false };
 }
 
 const buyer = ( extra = {} ) => ( {
@@ -352,6 +396,10 @@ async function checkoutChecks( shop ) {
 	check( 'received: it says thank you, lists the order and marks its total', /woocommerce-thankyou-order-received/.test( first.received?.text ?? '' ) && first.received.text.includes( 'woocommerce-order-overview' ) && ( first.received.text.match( /class="sfco-order-total"/g ) || [] ).length === 1 && ( first.received.text.match( /class="sfco-order-method"/g ) || [] ).length === 1 );
 	check( 'received: it leads back to the shop', /<a class="sfco-button" href="[^"]+">/.test( first.received?.text ?? '' ) );
 
+	const firstMail = await helper( 'mail&to=ziva%40example.com' );
+
+	check( 'upn: the e-mail of an order paid on delivery carries no code', firstMail.found && ! firstMail.message.includes( 'sfco-upn' ) && firstMail.pictures.length === 0, { found: firstMail.found, subject: firstMail.subject } );
+
 	// 4. An order by a company.
 	const missing = await buy( shop, buyer( { sfco_company_invoice: '1' } ) );
 	const said = String( missing.answer.messages || '' );
@@ -373,6 +421,13 @@ async function checkoutChecks( shop ) {
 	check( 'upn: "order received" of a bank transfer shows a UPN QR, version 15 under ECI 4, that a reader decodes', upn.version === 15 && upn.eci === 4, { ...upn, fields: undefined } );
 	check( 'upn: the code holds the account of the store, the amount, the reference and the company of the order', upn.fields?.[ 0 ] === 'UPNQR' && upn.fields[ 5 ] === 'Demo d.o.o.' && upn.fields[ 6 ] === 'Šmartinska cesta 5' && upn.fields[ 7 ] === '3310 Žalec' && upn.fields[ 8 ] === cents && upn.fields[ 11 ] === 'OTHR' && upn.fields[ 12 ] === `Payment for order ${ second.id }` && upn.fields[ 14 ] === 'SI56020360253863406' && upn.fields[ 15 ] === `SI00${ second.id }` && upn.fields[ 16 ] === 'Checkout Demo d.o.o.' && upn.fields[ 17 ] === 'Testna ulica 1' && upn.fields[ 18 ] === '3000 Celje' && upn.fields.length === 21, upn.fields );
 	check( 'upn: an order paid on delivery gets no code', ! ( first.received?.text ?? '' ).includes( 'sfco-upn' ) );
+
+	const mail = await helper( 'mail&to=ziva%40example.com' );
+	const picture = mail.pictures?.find( ( file ) => mail.message.includes( `<img src="cid:${ file.cid }"` ) );
+	const mailed = pngRecord( picture?.data );
+
+	check( 'upn: the e-mail to the buyer of the bank transfer shows the code as a picture inside the message', mail.found && picture?.type === 'image/png' && picture.disposition === 'inline' && mail.pictures.length === 1, { found: mail.found, subject: mail.subject, pictures: mail.pictures?.map( ( file ) => ( { ...file, data: undefined } ) ) } );
+	check( 'upn: a reader decodes the code of the e-mail, the same record as on "order received"', mailed.version === 15 && mailed.eci === 4 && JSON.stringify( mailed.fields ) === JSON.stringify( upn.fields ), { ...mailed, fields: mailed.fields?.join( '|' ) } );
 
 	// 5. A store that keeps the name its VAT field had.
 	await helper( 'set&vat_key=ddv' );

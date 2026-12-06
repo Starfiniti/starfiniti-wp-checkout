@@ -10,8 +10,23 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-// The test store sends no e-mail.
-add_filter( 'pre_wp_mail', '__return_false' );
+// The test store sends no e-mail. It keeps the last ones for the visitor to read.
+add_filter(
+	'pre_wp_mail',
+	static function ( $sent, $mail ) {
+		$kept   = (array) get_option( 'sfco_test_mail', array() );
+		$kept[] = array(
+			'to'      => implode( ',', (array) ( $mail['to'] ?? '' ) ),
+			'subject' => (string) ( $mail['subject'] ?? '' ),
+			'message' => (string) ( $mail['message'] ?? '' ),
+		);
+		update_option( 'sfco_test_mail', array_slice( $kept, -6 ), false );
+
+		return false;
+	},
+	10,
+	2
+);
 
 // Stand-ins for what a real store may have switched on beside this plugin. The visitor switches them on and off.
 if ( '1' === get_option( 'sfco_test_fakes' ) ) {
@@ -105,6 +120,44 @@ add_action(
 		if ( 'reset' === $action ) {
 			\Starfiniti\Checkout\Guard::reset();
 			wp_send_json( \Starfiniti\Checkout\Guard::state() );
+		}
+
+		// The last e-mail to an address, and the pictures WordPress would put into it before sending it.
+		if ( 'mail' === $action ) {
+			$to   = sanitize_email( wp_unslash( $_GET['to'] ?? '' ) );
+			$last = null;
+
+			foreach ( (array) get_option( 'sfco_test_mail', array() ) as $mail ) {
+				$last = $to === $mail['to'] ? $mail : $last;
+			}
+
+			if ( null === $last ) {
+				wp_send_json( array( 'found' => false ) );
+			}
+
+			require_once ABSPATH . WPINC . '/PHPMailer/PHPMailer.php';
+			require_once ABSPATH . WPINC . '/PHPMailer/Exception.php';
+			$mailer = new PHPMailer\PHPMailer\PHPMailer( true );
+			$mailer->isHTML( true );
+			$mailer->Body = $last['message'];
+			do_action_ref_array( 'phpmailer_init', array( &$mailer ) );
+
+			wp_send_json(
+				array(
+					'found'    => true,
+					'subject'  => $last['subject'],
+					'message'  => $last['message'],
+					'pictures' => array_map(
+						static fn( $file ) => array(
+							'cid'         => $file[7],
+							'type'        => $file[4],
+							'disposition' => $file[6],
+							'data'        => base64_encode( $file[0] ),
+						),
+						$mailer->getAttachments()
+					),
+				)
+			);
 		}
 
 		if ( 'order' === $action ) {
