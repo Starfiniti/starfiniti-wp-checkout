@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.5
+
+- On a wide screen the form takes two thirds of the page and the order summary one third. The form is what the buyer works on, so it gets the room: up to 760 pixels wide, where it had 600. The summary panel is never narrower than 380 pixels, so the coupon field and its button keep one row. Phones and narrow screens stay as they were.
+- Checks: the stylesheet gives the summary a third of the page, at least 380 pixels, and no rule is left on the old half.
+
 ## 0.2.4
 
 - The e-mail to the buyer of an order that waits for a bank transfer shows the UPN QR too, after the bank account WooCommerce lists there. The code is a PNG inside the message, under a Content-ID only the store can make. No address on the web shows it, as it carries the name and the address of the buyer. The e-mail to the store, a plain text e-mail and the e-mail of a paid order get none.

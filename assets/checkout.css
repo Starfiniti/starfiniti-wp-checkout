@@ -207,7 +207,8 @@ body.sfco .sfco-footer a {
 }
 
 /* The form. On a narrow screen one column, the order first and folded. From 1000 pixels on, the form on the left
-   half of the page and the order on a panel that fills the right half and stays in view. */
+   two thirds of the page and the order on a panel that fills the right third and stays in view. The form is what
+   the buyer works on, so it gets the room; the panel is never narrower than 380 pixels. */
 
 body.sfco .sfco-main form.checkout {
 	counter-reset: sfco-step;
@@ -270,19 +271,22 @@ body.sfco .sfco-main .woocommerce > :not(form.checkout):has(form.checkout) {
 }
 
 @media (min-width: 1000px) {
+	/* --sfco-side: the width of the order panel. --sfco-form: the widest the form gets. */
 	body.sfco .sfco-page--form {
-		background: linear-gradient(90deg, #fff 50%, var(--sfco-rule) 50%, var(--sfco-rule) calc(50% + 1px), var(--sfco-fill) calc(50% + 1px));
+		--sfco-side: max(33.333%, 380px);
+		--sfco-form: 760px;
+		background: linear-gradient(90deg, #fff calc(100% - var(--sfco-side)), var(--sfco-rule) calc(100% - var(--sfco-side)), var(--sfco-rule) calc(100% - var(--sfco-side) + 1px), var(--sfco-fill) calc(100% - var(--sfco-side) + 1px));
 	}
 
 	body.sfco .sfco-page--form .sfco-header,
 	body.sfco .sfco-page--form .sfco-footer {
-		width: 50%;
+		width: calc(100% - var(--sfco-side));
 	}
 
 	body.sfco .sfco-page--form .sfco-header__row,
 	body.sfco .sfco-page--form .sfco-footer__row {
 		margin: 0 0 0 auto;
-		max-width: 688px;
+		max-width: calc(var(--sfco-form) + 88px);
 		padding-left: 32px;
 		padding-right: 56px;
 	}
@@ -296,22 +300,22 @@ body.sfco .sfco-main .woocommerce > :not(form.checkout):has(form.checkout) {
 		padding: 0;
 	}
 
-	/* What WooCommerce prints above the form, such as messages and the login, keeps to the left half too. */
+	/* What WooCommerce prints above the form, such as messages and the login, keeps to the form's side too. */
 	body.sfco .sfco-page--form .sfco-main .woocommerce > :not(form.checkout):not(.woocommerce):not(:has(form.checkout)) {
-		margin-left: max(32px, 50% - 656px) !important;
-		margin-right: calc(50% + 56px) !important;
+		margin-left: max(32px, 100% - var(--sfco-side) - var(--sfco-form) - 56px) !important;
+		margin-right: calc(var(--sfco-side) + 56px) !important;
 	}
 
 	body.sfco .sfco-page--form .sfco-main form.checkout {
 		align-items: start;
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		grid-template-columns: minmax(0, 1fr) var(--sfco-side);
 	}
 
 	body.sfco .sfco-page--form .sfco-main form.checkout > *,
 	body.sfco .sfco-page--form .sfco-main form.checkout > :has(> #order_review) > * {
 		grid-column: 1;
-		margin-left: max(32px, 100% - 656px) !important;
+		margin-left: max(32px, 100% - var(--sfco-form) - 56px) !important;
 		margin-right: 56px !important;
 		min-width: 0;
 	}
