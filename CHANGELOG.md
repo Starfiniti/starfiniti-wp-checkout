@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.7
+
+- The payment and the button that places the order stay in the form on a store whose checkout page is built with a page builder, where another plugin draws that page once before the page does (Breakdance with Rank Math). The checkout element of the builder takes the payment out of the order box for a place of its own and does not put it back, so the form of this plugin came without the payment. It now gets the payment after the order box all the same.
+- Checks: a page builder of the test store takes the payment out of the order box in that first drawing, and the form still holds the payment once, after the order box, and places the order. Its own checkout keeps the payment in a place of its own.
+
 ## 0.2.6
 
 - The delivery step shows on a store where another plugin draws the checkout once before the page does, as an SEO plugin does when it reads the content of the page for its description (Rank Math). The step counted as printed after that first drawing and the form of the page came without it.

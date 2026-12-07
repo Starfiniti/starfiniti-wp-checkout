@@ -130,16 +130,28 @@ final class Layout {
 	/**
 	 * The payment leaves the order box and follows it in the form, so it sits under the details of the buyer while
 	 * the order box keeps to the side. WooCommerce still refreshes it by its class, wherever it is.
+	 *
+	 * A page builder may draw the checkout once before the page does, as Breakdance does in the content an SEO plugin
+	 * reads for its description (Rank Math). Its checkout element takes the payment out of the order box for a place
+	 * of its own and leaves it out. The form of the page then gets the payment after the order box all the same.
 	 */
 	public function move_payment(): void {
 		Guard::call(
 			static function (): void {
-				if ( ! Page::form() || 20 !== has_action( 'woocommerce_checkout_order_review', 'woocommerce_checkout_payment' ) ) {
+				if ( ! Page::form() ) {
+					return;
+				}
+
+				$in_box = has_action( 'woocommerce_checkout_order_review', 'woocommerce_checkout_payment' );
+				$taken  = false === $in_box && did_action( 'woocommerce_checkout_order_review' ) > 0;
+				if ( 20 !== $in_box && ! $taken ) {
 					return;
 				}
 
 				remove_action( 'woocommerce_checkout_order_review', 'woocommerce_checkout_payment', 20 );
-				add_action( 'woocommerce_checkout_after_order_review', 'woocommerce_checkout_payment', 50 );
+				if ( false === has_action( 'woocommerce_checkout_after_order_review', 'woocommerce_checkout_payment' ) ) {
+					add_action( 'woocommerce_checkout_after_order_review', 'woocommerce_checkout_payment', 50 );
+				}
 
 				self::$payment_moved = true;
 			}

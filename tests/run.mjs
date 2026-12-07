@@ -502,6 +502,7 @@ async function checkoutChecks( shop ) {
 	check( 'beside: the stylesheet of the plugin is on it, once', ( drawn.match( /starfiniti-checkout\/assets\/checkout\.css/g ) || [] ).length === 1 );
 	check( 'beside: WooCommerce draws the form from its own template, not from the one the builder put in its place', ! drawn.includes( 'data-fake-builder-form' ) && drawn.includes( 'id="customer_details"' ) );
 	check( 'beside: the order is accepted', beside.answer.result === 'success', beside.answer );
+	check( 'beside: the payment is in the form once though a page builder took it out of the order box for a checkout drawn before the page', ( drawn.match( /id="payment"/g ) || [] ).length === 1 && /name="payment_method"/.test( drawn.slice( drawn.indexOf( 'id="payment"' ) ) ) && drawn.indexOf( 'id="payment"' ) > drawn.indexOf( 'id="order_review"' ) );
 	check( 'beside: the delivery step is in the form though an SEO plugin drew the checkout once before the page did', /class="form-row sfco-delivery"/.test( drawn ) && /name="shipping_method\[0\]"/.test( drawn.slice( drawn.indexOf( 'sfco-delivery' ) ) ) );
 
 	await helper( 'set&mode=preview' );

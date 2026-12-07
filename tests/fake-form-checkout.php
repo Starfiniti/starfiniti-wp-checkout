@@ -12,4 +12,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 echo '<div data-fake-builder-form="1"></div>';
 
+// Its checkout element draws the payment in a place of its own, after the order box.
+remove_action( 'woocommerce_checkout_order_review', 'woocommerce_checkout_payment', 20 );
+if ( false === has_action( 'woocommerce_checkout_after_order_review', 'woocommerce_checkout_payment' ) ) {
+	add_action( 'woocommerce_checkout_after_order_review', 'woocommerce_checkout_payment', 5 );
+}
+
 include WC()->plugin_path() . '/templates/checkout/form-checkout.php';

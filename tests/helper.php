@@ -75,6 +75,16 @@ if ( '1' === get_option( 'sfco_test_fakes' ) ) {
 		'wp_head',
 		static function (): void {
 			if ( function_exists( 'is_checkout' ) && is_checkout() ) {
+				// Where the page is built with the page builder, its checkout element is in that content. It takes the
+				// payment out of the order box for a place of its own and leaves it out, as Breakdance does.
+				if ( ! is_order_received_page() && ! is_checkout_pay_page() ) {
+					remove_action( 'woocommerce_checkout_order_review', 'woocommerce_checkout_payment', 20 );
+					ob_start();
+					do_action( 'woocommerce_checkout_order_review' );
+					woocommerce_checkout_payment();
+					ob_end_clean();
+				}
+
 				do_shortcode( (string) get_post_field( 'post_content', (int) get_queried_object_id() ) );
 			}
 		},
