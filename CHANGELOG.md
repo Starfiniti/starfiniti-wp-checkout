@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.6
+
+- The delivery step shows on a store where another plugin draws the checkout once before the page does, as an SEO plugin does when it reads the content of the page for its description (Rank Math). The step counted as printed after that first drawing and the form of the page came without it.
+- Checks: an SEO plugin of the test store draws the checkout in the head of the page, and the form still holds the delivery step with its ways of delivery.
+
 ## 0.2.5
 
 - On a wide screen the form takes two thirds of the page and the order summary one third. The form is what the buyer works on, so it gets the room: up to 760 pixels wide, where it had 600. The summary panel is never narrower than 380 pixels, so the coupon field and its button keep one row. Phones and narrow screens stay as they were.

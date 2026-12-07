@@ -34,6 +34,7 @@ final class Layout {
 		add_filter( 'woocommerce_form_field', array( $this, 'around_email' ), PHP_INT_MAX, 2 );
 		add_action( 'woocommerce_after_checkout_billing_form', array( $this, 'delivery_if_missing' ), PHP_INT_MAX );
 		add_action( 'woocommerce_checkout_after_customer_details', array( $this, 'delivery_if_missing' ), 1 );
+		add_action( 'woocommerce_before_checkout_form', array( $this, 'new_form' ), 0 );
 		add_action( 'woocommerce_before_checkout_form', array( $this, 'move_payment' ), PHP_INT_MAX );
 		add_action( 'woocommerce_review_order_before_payment', array( $this, 'payment_heading' ), PHP_INT_MAX );
 		add_action( 'woocommerce_review_order_after_submit', array( $this, 'secure_note' ) );
@@ -92,6 +93,18 @@ final class Layout {
 				return self::heading( __( 'Contact', 'starfiniti-checkout' ), 'contact' ) . $field . $delivery;
 			},
 			$field
+		);
+	}
+
+	/**
+	 * Every form starts without its delivery step. A plugin may draw the checkout once before the page does, as an
+	 * SEO plugin does when it reads the content of the page for its description (Rank Math): the page still gets one.
+	 */
+	public function new_form(): void {
+		Guard::call(
+			static function (): void {
+				self::$delivery_printed = false;
+			}
 		);
 	}
 

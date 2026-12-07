@@ -70,6 +70,17 @@ if ( '1' === get_option( 'sfco_test_fakes' ) ) {
 		1000000
 	);
 
+	// An SEO plugin that draws the content of the page once in its head, for the description, as Rank Math does.
+	add_action(
+		'wp_head',
+		static function (): void {
+			if ( function_exists( 'is_checkout' ) && is_checkout() ) {
+				do_shortcode( (string) get_post_field( 'post_content', (int) get_queried_object_id() ) );
+			}
+		},
+		1
+	);
+
 	// A checkout plugin that takes the checkout page of the store over unless it is told to leave it, as FunnelKit does.
 	add_filter(
 		'template_include',
