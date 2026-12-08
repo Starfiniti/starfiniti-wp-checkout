@@ -195,7 +195,17 @@ unset( $_REQUEST['_wfacp_post_id'] );
 $_POST['post_data'] = 'billing_city=Celje&_wfacp_post_id=12';
 $sfco_check( 'funnelkit: so does the refresh of such a form', false === apply_filters( 'wfacp_skip_checkout_page_detection', false ) );
 unset( $_POST['post_data'] );
+$sfco_swap = new class() {
+	public function maybe_early_post_swap_for_divi5(): void {}
+};
+add_action( 'wp', array( $sfco_swap, 'maybe_early_post_swap_for_divi5' ), -1 );
+( new \Starfiniti\Checkout\FunnelKit() )->keep_main_query();
+$sfco_check( 'funnelkit: its early swap of the page for Divi is unhooked on the requests this plugin serves', false === has_action( 'wp', array( $sfco_swap, 'maybe_early_post_swap_for_divi5' ) ) );
 Settings::save( array( 'mode' => 'off' ) );
+add_action( 'wp', array( $sfco_swap, 'maybe_early_post_swap_for_divi5' ), -1 );
+( new \Starfiniti\Checkout\FunnelKit() )->keep_main_query();
+$sfco_check( 'funnelkit: with the plugin off its swap stays', -1 === has_action( 'wp', array( $sfco_swap, 'maybe_early_post_swap_for_divi5' ) ) );
+remove_action( 'wp', array( $sfco_swap, 'maybe_early_post_swap_for_divi5' ), -1 );
 $sfco_check( 'funnelkit: with the plugin off FunnelKit is told nothing', false === apply_filters( 'wfacp_skip_checkout_page_detection', false ) );
 Settings::save( array( 'mode' => 'on' ) );
 

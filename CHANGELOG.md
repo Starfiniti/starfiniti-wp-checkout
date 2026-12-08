@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.9
+
+- The checkout of this plugin shows on a store built with Divi 5 where FunnelKit Checkout is still switched on. FunnelKit's support for Divi 5 put its own checkout post in the main query before it asked whether to leave the page, so the page read as a checkout page of FunnelKit and this plugin stood aside. That early swap is now unhooked on the requests this plugin serves.
+- Checks: the early swap is unhooked while the plugin serves the checkout and stays with the plugin off.
+
 ## 0.2.8
 
 - A VAT field another plugin already put on the checkout (an EU VAT plugin, under the name set in "vat_key") keeps its own label, description and classes, which its script may look for. It only moves under "Invoice to a company", with the company name. Before, the field of this plugin took its place, so the store lost the wording of its VAT plugin and the classes its script uses.
