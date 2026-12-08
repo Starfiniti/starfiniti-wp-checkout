@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.10
+
+- The messages above the form (returning customer, coupon, errors) keep the look of this checkout on a theme that paints them with !important. Divi gave them its accent colour as background, white text and 18 px, so a dark link in the message stood on red.
+
 ## 0.2.9
 
 - The checkout of this plugin shows on a store built with Divi 5 where FunnelKit Checkout is still switched on. FunnelKit's support for Divi 5 put its own checkout post in the main query before it asked whether to leave the page, so the page read as a checkout page of FunnelKit and this plugin stood aside. That early swap is now unhooked on the requests this plugin serves.

@@ -826,20 +826,22 @@ body.sfco .sfco-main .sfco-free--done .sfco-icon {
 	color: var(--sfco-ok);
 }
 
-/* Messages. */
+/* Messages. A theme may paint them with !important (Divi gives them its accent colour, white text and 18 px). */
 
 body.sfco .sfco-main .woocommerce-error,
 body.sfco .sfco-main .woocommerce-info,
 body.sfco .sfco-main .woocommerce-message {
-	background: var(--sfco-fill);
+	background: var(--sfco-fill) !important;
 	border: 0;
 	border-left: 4px solid var(--sfco-soft);
 	border-radius: var(--sfco-round);
-	color: var(--sfco-ink);
-	font-size: 15px;
+	box-shadow: none !important;
+	color: var(--sfco-ink) !important;
+	font-size: 15px !important;
 	list-style: none;
 	margin: 0 0 20px;
-	padding: 14px 16px;
+	padding: 14px 16px !important;
+	text-shadow: none !important;
 }
 
 body.sfco .sfco-main .woocommerce-error::before,
@@ -868,13 +870,13 @@ body.sfco .sfco-main .woocommerce .woocommerce-message a.button {
 
 body.sfco .sfco-main .woocommerce-error,
 body.sfco .sfco-main .woocommerce-notice--error {
-	background: #fdf0ef;
+	background: #fdf0ef !important;
 	border: 0;
 	border-left: 4px solid var(--sfco-bad);
 	border-radius: var(--sfco-round);
-	color: var(--sfco-ink);
+	color: var(--sfco-ink) !important;
 	margin: 0 0 20px;
-	padding: 14px 16px;
+	padding: 14px 16px !important;
 }
 
 body.sfco .sfco-main .woocommerce-error li {
