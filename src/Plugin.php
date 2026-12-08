@@ -48,6 +48,7 @@ final class Plugin {
 		( new Upn() )->register();
 		( new LiteSpeed() )->register();
 		( new FunnelKit() )->register();
+		( new Stripe() )->register();
 		( new Breakdance() )->register();
 
 		if ( is_admin() ) {

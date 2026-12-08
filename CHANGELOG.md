@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.12
+
+- The card form of Stripe works on a store with Adaptive Pricing (WooCommerce Stripe Gateway 11.2). Stripe opened its session on the first refresh of the order, and a discount plugin that asked the server at the same moment wrote the session of the visitor back without it, so the next refresh opened a second one. The card form kept the first and showed "We couldn't update your order total. Please refresh the page and try again." after every refresh. Stripe then sent a blur through every field, a plugin for cash on delivery refreshed the order on that blur, and the page jumped to the notice round and round, so the buyer could not scroll. The session is now brought up to date while the page is drawn, with Stripe's own call, and every request of the page finds it (`Stripe`).
+- When Stripe still changes the session under an open page (the first expired, a declined card used it for an order), the page reloads itself, as the notice asks: once for each new session and at most three times in a visit. WooCommerce fills the address back in after a reload, not the name, the e-mail or the phone, so what the buyer typed goes along for that one reload in the storage of the tab.
+- Checks: a stand-in of Stripe in the test store has its session brought up to date once, before it prints it; without Stripe nothing happens.
+
 ## 0.2.11
 
 - A store that sells to companies only: `wp sfco set company_only yes`. There is no "Invoice to a company" checkbox, the company name and the VAT number (when "vat_required" is on) are required fields that WooCommerce itself asks for, and every order is marked as an invoice to a company. So a store that asked for both on its old checkout keeps that rule.

@@ -49,6 +49,7 @@ Found on the first real store, not guessed. Each of these has a stand-in in `tes
 - LiteSpeed Cache combines stylesheets and can hold every script back until the first move of the mouse, which left the form half drawn on the first live store. `LiteSpeed` sets `LITESPEED_NO_OPTM` for the page of this plugin and keeps its files out of the lists.
 - Breakdance loads the fonts of the store only on the pages it draws. `Breakdance::fonts()` asks it for the same address on this page.
 - A theme sets widths on `#order_review` and the cells of the summary (Storefront: 41 % and 45 %). The stylesheet sets them back.
+- **WooCommerce Stripe Gateway** with Adaptive Pricing (from 11.2) keeps a Checkout Session at Stripe in the WooCommerce session of the visitor and prints its id after the payment; its card form keeps the id it was drawn with. Stripe opened the session on the first refresh of the order, a discount plugin asking the server at the same moment wrote the session back without it, and the next refresh opened a second one: the form said "We couldn't update your order total" on every refresh, and with a cash-on-delivery plugin that refreshes the order on a blur the page jumped to the notice round and round. `Stripe` brings the session up to date with Stripe's own `add_classic_fragment()` while the page is drawn (`woocommerce_review_order_after_payment` at 5, Stripe prints at 10). The script reloads the page when the session still changes under it, once for each new session, at most three times in a visit.
 
 ## Where things are
 
@@ -57,6 +58,7 @@ Found on the first real store, not guessed. Each of these has a stand-in in `tes
 - `src/Mode.php`, `src/Page.php`, `src/Layout.php`, `src/Delivery.php`, `src/Summary.php`, `src/Company.php`, `src/Upn.php`, `src/QrCode.php`, `src/Guard.php`, `src/Health.php` as described above.
 - `src/LiteSpeed.php` keeps the stylesheet and the script out of the CSS and JS optimization of LiteSpeed Cache.
 - `src/FunnelKit.php` and `src/Breakdance.php` hold what the plugin tells those two, through their own filters. Neither is required.
+- `src/Stripe.php` gives the card form of Stripe its session before the page is drawn. Stripe is not required.
 - `src/Updater.php` offers new GitHub releases to WordPress and checks each package against its published SHA-256 checksum before it is installed.
 - `templates/checkout.php` is the page. `templates/shipping-total.php` is the delivery row of the summary. There are no other templates.
 - `playground/setup.php` builds the demo store: two products, delivery, free delivery from 40 € and pickup for Slovenia, cash on delivery and bank transfer, and a classic checkout page of the store itself to fall back to.

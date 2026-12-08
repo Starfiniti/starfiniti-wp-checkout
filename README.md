@@ -21,6 +21,7 @@ The form, its fields, the order summary and the payment methods are drawn by Woo
 - A UPN QR on "order received" of an order paid by bank transfer, for a store with a Slovenian account: the bank app of the buyer fills the payment in from it.
 - Three modes: off, preview for one browser, on for everyone.
 - Works beside FunnelKit Checkout and on Breakdance stores: a store previews this checkout while its old one keeps serving everybody else.
+- Keeps the card form of Stripe working with Adaptive Pricing: its session is ready when the page is drawn, and the page reloads itself (keeping what the buyer typed) if Stripe still changes it.
 - `wp sfco test`: opens the checkout as a visitor and reads it, without making an order.
 - Slovenian, Croatian and German for what a buyer reads.
 

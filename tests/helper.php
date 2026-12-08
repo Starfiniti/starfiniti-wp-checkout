@@ -91,6 +91,40 @@ if ( '1' === get_option( 'sfco_test_fakes' ) ) {
 		1
 	);
 
+	// WooCommerce Stripe Gateway with Adaptive Pricing: it prints the session it holds after the payment and brings the
+	// session up to date on a refresh of the order. The stand-in counts how often it was brought up to date.
+	if ( ! class_exists( 'WC_Stripe_Checkout_Session_Lifecycle' ) ) {
+		// phpcs:ignore Generic.Files.OneObjectStructurePerFile.MultipleFound, Generic.Classes.OpeningBraceSameLine.ContentAfterBrace
+		final class WC_Stripe_Checkout_Session_Lifecycle {
+			/**
+			 * Times the session was brought up to date in this request.
+			 *
+			 * @var int
+			 */
+			public static $synced = 0;
+
+			/**
+			 * @param array $fragments Parts of the page WooCommerce swaps.
+			 */
+			public function add_classic_fragment( array $fragments ): array {
+				++self::$synced;
+				$fragments['#wc-stripe-checkout-session-data'] = self::element();
+
+				return $fragments;
+			}
+
+			public static function element(): string {
+				return '<div id="wc-stripe-checkout-session-data" data-synced="' . self::$synced . '" hidden></div>';
+			}
+		}
+	}
+	add_action(
+		'woocommerce_review_order_after_payment',
+		static function (): void {
+			echo WC_Stripe_Checkout_Session_Lifecycle::element(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		}
+	);
+
 	// A checkout plugin that takes the checkout page of the store over unless it is told to leave it, as FunnelKit does.
 	add_filter(
 		'template_include',

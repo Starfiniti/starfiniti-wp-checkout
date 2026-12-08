@@ -5,6 +5,7 @@
  * - Folds the order summary on a phone, with the total on the bar that opens it.
  * - Applies a coupon from the field in the summary, the way the coupon form of WooCommerce does.
  * - Opens what an error of WooCommerce points at, so a buyer never has to fix a field out of sight.
+ * - Reloads the page once when Stripe changed the session its card form was drawn with, with what the buyer typed.
  *
  * Everything here is optional. Without this file the company fields are simply visible, the summary is open and the
  * coupon form of WooCommerce stays above the checkout. The class that lets the stylesheet hide and fold is set last,
@@ -170,9 +171,124 @@
 		document.body.classList.add( 'sfco-coupon-ready' );
 	}
 
+	// The card form of Stripe (with Adaptive Pricing) keeps the session at Stripe it was drawn with, and every refresh of
+	// the order brings the session the server holds now. When that is another one (the first expired, a declined card
+	// used it for an order), the form only says "We couldn't update your order total. Please refresh the page", the
+	// card cannot be paid, and some stores refresh the order again on every such notice. The page reloads itself, as
+	// the notice asks, once for each new session and at most three times in a visit. WooCommerce fills the address
+	// back in after a reload, not the name, the e-mail or the phone: what the buyer typed goes along for that one
+	// reload, in the storage of the tab, and is gone once the page took it back.
+	var STRIPE_FIELDS = 'sfco-stripe-fields';
+
+	// A browser that blocks storage throws on the mere question.
+	function storage() {
+		try {
+			return window.JSON && window.sessionStorage ? window.sessionStorage : null;
+		} catch ( error ) {
+			return null;
+		}
+	}
+
+	function typed( form ) {
+		return Array.prototype.filter.call( form.querySelectorAll( 'input[type="text"], input[type="email"], input[type="tel"], textarea' ), function ( field ) {
+			return field.name && ! /pass|card|cvc|account_/i.test( field.name );
+		} );
+	}
+
+	function stripeFields() {
+		var form = document.querySelector( 'form.checkout' );
+		var store = storage();
+		var data = null;
+
+		if ( ! store ) {
+			return;
+		}
+
+		try {
+			data = JSON.parse( store.getItem( STRIPE_FIELDS ) || 'null' );
+			store.removeItem( STRIPE_FIELDS );
+		} catch ( error ) {
+			return;
+		}
+
+		if ( ! form || ! data ) {
+			return;
+		}
+
+		typed( form ).forEach( function ( field ) {
+			if ( '' === field.value && 'string' === typeof data[ field.name ] ) {
+				field.value = data[ field.name ];
+			}
+		} );
+	}
+
+	function stripe() {
+		var form = document.querySelector( 'form.checkout' );
+		var store = storage();
+		var key = 'sfco-stripe-reloads';
+		var kept = '';
+
+		if ( ! form || ! window.MutationObserver || ! store ) {
+			return;
+		}
+
+		function session() {
+			var element = document.getElementById( 'wc-stripe-checkout-session-data' );
+
+			try {
+				return element ? String( JSON.parse( element.getAttribute( 'data-checkout-session' ) ).session_id || '' ) : '';
+			} catch ( error ) {
+				return '';
+			}
+		}
+
+		function check() {
+			var now = session();
+			var done;
+
+			if ( '' === now || now === kept ) {
+				return;
+			}
+
+			if ( '' === kept ) {
+				kept = now;
+				return;
+			}
+
+			kept = now;
+
+			try {
+				done = String( store.getItem( key ) || '' ).split( ',' ).filter( Boolean );
+
+				if ( -1 !== done.indexOf( now ) || done.length >= 3 ) {
+					return;
+				}
+
+				done.push( now );
+				store.setItem( key, done.join( ',' ) );
+				store.setItem( STRIPE_FIELDS, JSON.stringify( typed( form ).reduce( function ( data, field ) {
+					if ( '' !== field.value ) {
+						data[ field.name ] = field.value;
+					}
+
+					return data;
+				}, {} ) ) );
+			} catch ( error ) {
+				return;
+			}
+
+			window.location.reload();
+		}
+
+		check();
+		new window.MutationObserver( check ).observe( form, { childList: true, subtree: true } );
+	}
+
+	stripeFields();
 	company();
 	summary();
 	errors();
+	stripe();
 
 	if ( 'loading' === document.readyState ) {
 		document.addEventListener( 'DOMContentLoaded', coupon );

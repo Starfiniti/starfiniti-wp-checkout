@@ -222,6 +222,19 @@ remove_action( 'wp', array( $sfco_swap, 'maybe_early_post_swap_for_divi5' ), -1 
 $sfco_check( 'funnelkit: with the plugin off FunnelKit is told nothing', false === apply_filters( 'wfacp_skip_checkout_page_detection', false ) );
 Settings::save( array( 'mode' => 'on' ) );
 
+$sfco_errors = Guard::state()['count'];
+( new \Starfiniti\Checkout\Stripe() )->fresh_session();
+$sfco_check( 'stripe: on a store without Stripe the session step does nothing and fails nothing', $sfco_errors === Guard::state()['count'], Guard::state() );
+$sfco_stripe_at = array();
+foreach ( $GLOBALS['wp_filter']['woocommerce_review_order_after_payment']->callbacks ?? array() as $sfco_priority => $sfco_callbacks ) {
+	foreach ( $sfco_callbacks as $sfco_callback ) {
+		if ( is_array( $sfco_callback['function'] ) && $sfco_callback['function'][0] instanceof \Starfiniti\Checkout\Stripe ) {
+			$sfco_stripe_at[] = $sfco_priority;
+		}
+	}
+}
+$sfco_check( 'stripe: the session is brought up to date before Stripe prints it (Stripe prints at 10)', array( 5 ) === $sfco_stripe_at, $sfco_stripe_at );
+
 $sfco_check( 'breakdance: the page builder is told to keep the page of this plugin', false === apply_filters( 'breakdance_should_override_template', true, Page::file() ) && false === apply_filters( 'oxygen_should_override_template', true, Page::file() ) );
 $sfco_check( 'breakdance: every other page stays its business', true === apply_filters( 'breakdance_should_override_template', true, '/theme/page.php' ) );
 
