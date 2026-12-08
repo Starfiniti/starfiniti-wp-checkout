@@ -52,7 +52,7 @@ $sfco_clean = Settings::sanitize(
 );
 $sfco_check( 'settings: an unknown mode is off', 'off' === $sfco_clean['mode'] );
 $sfco_check( 'settings: a colour that is not a colour is dropped', '' === $sfco_clean['accent'] && '#aa3355' === Settings::sanitize( array( 'accent' => '#aa3355' ) )['accent'] );
-$sfco_check( 'settings: switches read yes and no', false === $sfco_clean['company'] && true === $sfco_clean['vat_required'] && 0 === $sfco_clean['logo'] );
+$sfco_check( 'settings: switches read yes and no', false === $sfco_clean['company'] && false === $sfco_clean['company_only'] && true === $sfco_clean['vat_required'] && 0 === $sfco_clean['logo'] );
 $sfco_check( 'settings: the VAT field cannot take the name of a WooCommerce field', 'billing_vat' === $sfco_clean['vat_key'] && 'ddv' === Settings::sanitize( array( 'vat_key' => 'DDV' ) )['vat_key'] );
 $sfco_check( 'settings: nothing saved means off', 'off' === Settings::sanitize( array() )['mode'] );
 
@@ -160,6 +160,19 @@ $sfco_check( 'company: a VAT field of another plugin keeps its label, descriptio
 
 Settings::save( array( 'vat_key' => 'billing_vat' ) );
 $sfco_check( 'company: a field named "billing_..." is saved by WooCommerce as "_billing_..."', '_billing_vat' === Company::vat_meta() );
+
+// A store that sells to companies only.
+Settings::save( array( 'company_only' => true ) );
+$sfco_only = $sfco_company->fields( $sfco_base )['billing'];
+$sfco_check( 'company only: no checkbox, WooCommerce itself asks for the company name and the VAT number', ! isset( $sfco_only[ Company::CHECKBOX ] ) && true === $sfco_only['billing_company']['required'] && true === $sfco_only['billing_vat']['required'], $sfco_only );
+$sfco_check( 'company only: the fields are always open, without the class the script opens', ! in_array( 'sfco-company-field', $sfco_only['billing_company']['class'], true ) && ! in_array( 'sfco-company-field', $sfco_only['billing_vat']['class'], true ) && in_array( 'sfco-company-row', $sfco_only['billing_vat']['class'], true ) );
+$sfco_check( 'company only: the plugin adds no errors of its own to those of WooCommerce', array() === $sfco_errors( array( 'billing_company' => '', 'billing_vat' => '' ) ) );
+$sfco_only_order = new WC_Order();
+$sfco_company->save( $sfco_only_order, array( 'billing_company' => 'Demo d.o.o.', 'billing_vat' => 'SI12345678' ) );
+$sfco_check( 'company only: every order is marked as an invoice to a company', 'yes' === $sfco_only_order->get_meta( Company::META ) );
+Settings::save( array( 'vat_required' => false ) );
+$sfco_check( 'company only: the VAT number can stay optional', false === $sfco_company->fields( $sfco_base )['billing']['billing_vat']['required'] );
+Settings::save( array( 'company_only' => false, 'vat_required' => true ) );
 
 Settings::save( array( 'company' => false ) );
 $sfco_check( 'company: switched off, the fields of the store are left alone', $sfco_base === $sfco_company->fields( $sfco_base ) );

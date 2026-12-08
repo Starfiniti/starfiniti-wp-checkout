@@ -30,6 +30,8 @@ final class Settings {
 			'logo'         => 0,
 			// The "Invoice to a company" checkbox with the company name and the VAT number.
 			'company'      => true,
+			// A store that sells to companies only: no checkbox, the company name and the VAT number are always asked for.
+			'company_only' => false,
 			// Name of the VAT field in the form. A name that does not start with "billing_" is also the key of the order meta.
 			'vat_key'      => 'billing_vat',
 			'vat_required' => true,
@@ -71,6 +73,7 @@ final class Settings {
 			'accent'       => is_string( $accent ) ? $accent : '',
 			'logo'         => max( 0, (int) ( $raw['logo'] ?? 0 ) ),
 			'company'      => self::bool( $raw['company'] ?? $defaults['company'] ),
+			'company_only' => self::bool( $raw['company_only'] ?? $defaults['company_only'] ),
 			'vat_key'      => '' !== $vat_key && ! in_array( $vat_key, self::reserved(), true ) ? $vat_key : $defaults['vat_key'],
 			'vat_required' => self::bool( $raw['vat_required'] ?? $defaults['vat_required'] ),
 		);

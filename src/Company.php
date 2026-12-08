@@ -14,6 +14,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * The fields are ordinary WooCommerce checkout fields. Without the script of the plugin they are simply visible
  * and optional. The server asks for them only when the checkbox is ticked.
+ *
+ * A store that sells to companies only ("company_only") has no checkbox: the company name, and the VAT number when
+ * "vat_required" is on, are required fields that WooCommerce itself asks for, and every order is to a company.
  */
 final class Company {
 
@@ -32,6 +35,13 @@ final class Company {
 
 	public static function enabled(): bool {
 		return Mode::active() && Settings::get()['company'] && ! FunnelKit::owns_request();
+	}
+
+	/**
+	 * True on a store that sells to companies only.
+	 */
+	public static function only(): bool {
+		return self::enabled() && Settings::get()['company_only'];
 	}
 
 	/**
@@ -54,21 +64,28 @@ final class Company {
 					return $fields;
 				}
 
-				$billing = is_array( $fields['billing'] ?? null ) ? $fields['billing'] : array();
-				$company = is_array( $billing['billing_company'] ?? null ) ? $billing['billing_company'] : array( 'label' => __( 'Company name', 'starfiniti-checkout' ) );
+				$billing  = is_array( $fields['billing'] ?? null ) ? $fields['billing'] : array();
+				$company  = is_array( $billing['billing_company'] ?? null ) ? $billing['billing_company'] : array( 'label' => __( 'Company name', 'starfiniti-checkout' ) );
+				$settings = Settings::get();
+				$only     = self::only();
+				// Under the checkbox the fields open with it and the star is drawn by the stylesheet. On a store that sells
+				// to companies only they are always open and WooCommerce draws the star of a required field.
+				$mine = $only ? array( 'sfco-company-row' ) : array( 'sfco-company-field', 'sfco-company-row' );
 
-				$billing[ self::CHECKBOX ] = array(
-					'type'     => 'checkbox',
-					'label'    => __( 'Invoice to a company', 'starfiniti-checkout' ),
-					'required' => false,
-					'class'    => array( 'form-row-wide', 'sfco-company-toggle' ),
-					'priority' => 120,
-				);
+				if ( ! $only ) {
+					$billing[ self::CHECKBOX ] = array(
+						'type'     => 'checkbox',
+						'label'    => __( 'Invoice to a company', 'starfiniti-checkout' ),
+						'required' => false,
+						'class'    => array( 'form-row-wide', 'sfco-company-toggle' ),
+						'priority' => 120,
+					);
+				}
 
 				// After the address and the contact fields, under the checkbox that opens them.
-				$company['required']     = false;
+				$company['required']     = $only;
 				$company['priority']     = 121;
-				$company['class']        = array_values( array_unique( array_merge( array( 'form-row-wide' ), array_diff( (array) ( $company['class'] ?? array() ), array( 'form-row-first', 'form-row-last' ) ), array( 'sfco-company-field', 'sfco-company-row', 'sfco-company-required' ) ) ) );
+				$company['class']        = array_values( array_unique( array_merge( array( 'form-row-wide' ), array_diff( (array) ( $company['class'] ?? array() ), array( 'form-row-first', 'form-row-last' ) ), $mine, $only ? array() : array( 'sfco-company-required' ) ) ) );
 				// The browser fills the company name in from the same address as the name of the buyer only when the field
 				// carries the section WooCommerce gives the other billing fields ("section-billing billing organization").
 				$first = (string) ( $billing['billing_first_name']['autocomplete'] ?? '' );
@@ -79,7 +96,6 @@ final class Company {
 
 				$billing['billing_company'] = $company;
 
-				$settings = Settings::get();
 				// A field another plugin already made under this name (an EU VAT plugin, for example) keeps its label, its
 				// description and its classes, which its own script may look for. It only moves under the checkbox.
 				$vat = is_array( $billing[ $settings['vat_key'] ] ?? null ) ? $billing[ $settings['vat_key'] ] : array();
@@ -92,8 +108,8 @@ final class Company {
 					),
 					$vat,
 					array(
-						'required' => false,
-						'class'    => array_values( array_unique( array_merge( array( 'form-row-wide' ), array_diff( (array) ( $vat['class'] ?? array() ), array( 'form-row-first', 'form-row-last' ) ), array( 'sfco-company-field', 'sfco-company-row' ), $settings['vat_required'] ? array( 'sfco-company-required' ) : array() ) ) ),
+						'required' => $only && $settings['vat_required'],
+						'class'    => array_values( array_unique( array_merge( array( 'form-row-wide' ), array_diff( (array) ( $vat['class'] ?? array() ), array( 'form-row-first', 'form-row-last' ) ), $mine, ! $only && $settings['vat_required'] ? array( 'sfco-company-required' ) : array() ) ) ),
 						'priority' => 122,
 					)
 				);
@@ -113,7 +129,8 @@ final class Company {
 	public function validate( $data, $errors ): void {
 		Guard::call(
 			static function () use ( $data, $errors ): void {
-				if ( ! is_array( $data ) || ! $errors instanceof \WP_Error || ! self::enabled() || empty( $data[ self::CHECKBOX ] ) ) {
+				// On a store that sells to companies only WooCommerce asks for the fields itself.
+				if ( ! is_array( $data ) || ! $errors instanceof \WP_Error || ! self::enabled() || self::only() || empty( $data[ self::CHECKBOX ] ) ) {
 					return;
 				}
 
@@ -148,7 +165,7 @@ final class Company {
 					return;
 				}
 
-				if ( ! empty( $data[ self::CHECKBOX ] ) ) {
+				if ( self::only() || ! empty( $data[ self::CHECKBOX ] ) ) {
 					$order->update_meta_data( self::META, 'yes' );
 				}
 

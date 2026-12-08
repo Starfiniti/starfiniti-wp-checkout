@@ -30,7 +30,7 @@ final class Cli {
 		\WP_CLI::line( 'last error:     ' . ( '' !== $guard['last'] ? gmdate( 'Y-m-d H:i', $guard['last_at'] ) . ' UTC ' . $guard['last'] : 'none' ) );
 		\WP_CLI::line( 'own page:       #' . $page . ' holds ' . $own );
 
-		foreach ( array( 'accent', 'logo', 'company', 'vat_key', 'vat_required' ) as $key ) {
+		foreach ( array( 'accent', 'logo', 'company', 'company_only', 'vat_key', 'vat_required' ) as $key ) {
 			\WP_CLI::line( str_pad( $key . ':', 16 ) . ( is_bool( $settings[ $key ] ) ? ( $settings[ $key ] ? 'yes' : 'no' ) : ( '' === (string) $settings[ $key ] ? '(not set)' : $settings[ $key ] ) ) );
 		}
 
@@ -80,7 +80,7 @@ final class Cli {
 	 * ## OPTIONS
 	 *
 	 * <key>
-	 * : accent, logo, company, vat_key or vat_required.
+	 * : accent, logo, company, company_only, vat_key or vat_required.
 	 *
 	 * <value>
 	 * : The value. yes or no for a switch, an empty string to clear the colour.
@@ -88,7 +88,7 @@ final class Cli {
 	 * @when after_wp_load
 	 */
 	public function set( array $args ): void {
-		if ( ! in_array( $args[0], array( 'accent', 'logo', 'company', 'vat_key', 'vat_required' ), true ) ) {
+		if ( ! in_array( $args[0], array( 'accent', 'logo', 'company', 'company_only', 'vat_key', 'vat_required' ), true ) ) {
 			\WP_CLI::error( 'Unknown setting.' );
 		}
 

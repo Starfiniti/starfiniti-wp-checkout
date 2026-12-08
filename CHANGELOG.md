@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.11
+
+- A store that sells to companies only: `wp sfco set company_only yes`. There is no "Invoice to a company" checkbox, the company name and the VAT number (when "vat_required" is on) are required fields that WooCommerce itself asks for, and every order is marked as an invoice to a company. So a store that asked for both on its old checkout keeps that rule.
+- Checks: no checkbox, both fields required by WooCommerce and always open, every order marked, the VAT number can stay optional.
+
 ## 0.2.10
 
 - The messages above the form (returning customer, coupon, errors) keep the look of this checkout on a theme that paints them with !important. Divi gave them its accent colour as background, white text and 18 px, so a dark link in the message stood on red.

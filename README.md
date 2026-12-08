@@ -17,7 +17,7 @@ The form, its fields, the order summary and the payment methods are drawn by Woo
 - The checkout page, the "order received" page and the "pay for order" page with the logo of the store, a link back to the cart and links to the terms and the privacy policy.
 - Delivery as a step of its own: each way of delivery a tile with its price, and how much is left to free delivery where the store offers it from an amount on.
 - The order summary with a picture of each product, the saving on a lowered price and a coupon field.
-- "Invoice to a company": a checkbox that opens the company name and the VAT number. Both are required only when it is ticked.
+- "Invoice to a company": a checkbox that opens the company name and the VAT number. Both are required only when it is ticked. A store that sells to companies only (`company_only`) asks for both always, without the checkbox.
 - A UPN QR on "order received" of an order paid by bank transfer, for a store with a Slovenian account: the bank app of the buyer fills the payment in from it.
 - Three modes: off, preview for one browser, on for everyone.
 - Works beside FunnelKit Checkout and on Breakdance stores: a store previews this checkout while its old one keeps serving everybody else.

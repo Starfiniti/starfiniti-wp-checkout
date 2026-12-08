@@ -42,6 +42,7 @@ final class SettingsPage {
 				'accent'       => isset( $_POST['accent'] ) ? sanitize_text_field( wp_unslash( $_POST['accent'] ) ) : '',
 				'logo'         => isset( $_POST['logo'] ) ? absint( wp_unslash( $_POST['logo'] ) ) : 0,
 				'company'      => isset( $_POST['company'] ),
+				'company_only' => isset( $_POST['company_only'] ),
 				'vat_key'      => isset( $_POST['vat_key'] ) ? sanitize_key( wp_unslash( $_POST['vat_key'] ) ) : '',
 				'vat_required' => isset( $_POST['vat_required'] ),
 			)
@@ -128,7 +129,8 @@ final class SettingsPage {
 						<th scope="row"><?php esc_html_e( 'Invoice to a company', 'starfiniti-checkout' ); ?></th>
 						<td>
 							<label><input type="checkbox" name="company" <?php checked( $settings['company'] ); ?>> <?php esc_html_e( 'Offer the checkbox with the company name and the VAT number', 'starfiniti-checkout' ); ?></label><br>
-							<label><input type="checkbox" name="vat_required" <?php checked( $settings['vat_required'] ); ?>> <?php esc_html_e( 'The VAT number is required when the checkbox is ticked', 'starfiniti-checkout' ); ?></label>
+							<label><input type="checkbox" name="vat_required" <?php checked( $settings['vat_required'] ); ?>> <?php esc_html_e( 'The VAT number is required when the checkbox is ticked', 'starfiniti-checkout' ); ?></label><br>
+							<label><input type="checkbox" name="company_only" <?php checked( $settings['company_only'] ); ?>> <?php esc_html_e( 'Companies only: no checkbox, the company name and the VAT number are always asked for', 'starfiniti-checkout' ); ?></label>
 						</td>
 					</tr>
 					<tr>

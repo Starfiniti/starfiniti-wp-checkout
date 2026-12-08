@@ -69,6 +69,9 @@ msgstr "Ponudi kljukico z nazivom podjetja in ID za DDV"
 msgid "The VAT number is required when the checkbox is ticked"
 msgstr "ID za DDV je obvezen, ko je kljukica označena"
 
+msgid "Companies only: no checkbox, the company name and the VAT number are always asked for"
+msgstr "Samo podjetja: brez kljukice, naziv podjetja in ID za DDV se zahtevata vedno"
+
 msgid "Name of the VAT field"
 msgstr "Ime polja za DDV"
 
