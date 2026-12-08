@@ -80,14 +80,22 @@ final class Company {
 				$billing['billing_company'] = $company;
 
 				$settings = Settings::get();
+				// A field another plugin already made under this name (an EU VAT plugin, for example) keeps its label, its
+				// description and its classes, which its own script may look for. It only moves under the checkbox.
+				$vat = is_array( $billing[ $settings['vat_key'] ] ?? null ) ? $billing[ $settings['vat_key'] ] : array();
 
 				// The star on a label is drawn by the stylesheet: the server asks for the field only under a ticked checkbox.
-				$billing[ $settings['vat_key'] ] = array(
-					'type'     => 'text',
-					'label'    => __( 'VAT number', 'starfiniti-checkout' ),
-					'required' => false,
-					'class'    => array_merge( array( 'form-row-wide', 'sfco-company-field', 'sfco-company-row' ), $settings['vat_required'] ? array( 'sfco-company-required' ) : array() ),
-					'priority' => 122,
+				$billing[ $settings['vat_key'] ] = array_merge(
+					array(
+						'type'  => 'text',
+						'label' => __( 'VAT number', 'starfiniti-checkout' ),
+					),
+					$vat,
+					array(
+						'required' => false,
+						'class'    => array_values( array_unique( array_merge( array( 'form-row-wide' ), array_diff( (array) ( $vat['class'] ?? array() ), array( 'form-row-first', 'form-row-last' ) ), array( 'sfco-company-field', 'sfco-company-row' ), $settings['vat_required'] ? array( 'sfco-company-required' ) : array() ) ) ),
+						'priority' => 122,
+					)
 				);
 
 				$fields['billing'] = $billing;

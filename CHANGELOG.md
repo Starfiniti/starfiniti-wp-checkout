@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.8
+
+- A VAT field another plugin already put on the checkout (an EU VAT plugin, under the name set in "vat_key") keeps its own label, description and classes, which its script may look for. It only moves under "Invoice to a company", with the company name. Before, the field of this plugin took its place, so the store lost the wording of its VAT plugin and the classes its script uses.
+- Checks: a VAT field of another plugin keeps its label, description and classes and moves under the checkbox.
+
 ## 0.2.7
 
 - The payment and the button that places the order stay in the form on a store whose checkout page is built with a page builder, where another plugin draws that page once before the page does (Breakdance with Rank Math). The checkout element of the builder takes the payment out of the order box for a place of its own and does not put it back, so the form of this plugin came without the payment. It now gets the payment after the order box all the same.

@@ -145,6 +145,19 @@ $sfco_company->address( 'shipping', $sfco_order );
 $sfco_shown = (string) ob_get_clean();
 $sfco_check( 'company: the buyer sees the VAT number under the billing address, not under the shipping one', 1 === substr_count( $sfco_shown, 'SI12345678' ) && str_contains( $sfco_shown, 'class="sfco-customer-vat"' ), $sfco_shown );
 
+Settings::save( array( 'vat_key' => 'vat_number' ) );
+$sfco_foreign = $sfco_base;
+
+$sfco_foreign['billing']['vat_number'] = array(
+	'label'       => 'OIB / PDV ID',
+	'description' => 'Checked in VIES.',
+	'required'    => true,
+	'class'       => array( 'form-row-first', 'update_totals_on_change' ),
+	'priority'    => 70,
+);
+$sfco_vat_field = $sfco_company->fields( $sfco_foreign )['billing']['vat_number'] ?? array();
+$sfco_check( 'company: a VAT field of another plugin keeps its label, description and classes, and moves under the checkbox', 'OIB / PDV ID' === ( $sfco_vat_field['label'] ?? '' ) && 'Checked in VIES.' === ( $sfco_vat_field['description'] ?? '' ) && in_array( 'update_totals_on_change', (array) ( $sfco_vat_field['class'] ?? array() ), true ) && in_array( 'sfco-company-field', (array) ( $sfco_vat_field['class'] ?? array() ), true ) && ! in_array( 'form-row-first', (array) ( $sfco_vat_field['class'] ?? array() ), true ) && false === ( $sfco_vat_field['required'] ?? null ) && 122 === ( $sfco_vat_field['priority'] ?? 0 ), $sfco_vat_field );
+
 Settings::save( array( 'vat_key' => 'billing_vat' ) );
 $sfco_check( 'company: a field named "billing_..." is saved by WooCommerce as "_billing_..."', '_billing_vat' === Company::vat_meta() );
 
